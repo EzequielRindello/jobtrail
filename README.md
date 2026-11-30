@@ -77,9 +77,27 @@ dotnet run --project JobTrail.Api
 
 To generate a JWT key: `openssl rand -base64 48` (macOS, Linux, Git Bash) or, in PowerShell 7, `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))`.
 
-The API runs on **http://localhost:5080**. On startup it creates or updates the database tables and, in Development only, a demo user you can log in with right away: `jobtrail@jobtrail.com` / `Password1!`. The interactive API docs are at **http://localhost:5080/swagger**: register or log in there, copy the `token`, click **Authorize** and paste it to try the protected endpoints.
+The API runs on **http://localhost:5080**. On startup it creates or updates the database tables and, in Development only, a demo account you can log in with right away (see [Demo account](#demo-account)). The interactive API docs are at **http://localhost:5080/swagger**: register or log in there, copy the `token`, click **Authorize** and paste it to try the protected endpoints.
 
 Tests: `dotnet test` from `api/` (they use an in-memory database, so PostgreSQL is not needed).
+
+#### Demo account
+
+Log in with `jobtrail@jobtrail.com` / `Password1!` (local Development only). The account belongs to a fictional junior full-stack developer who has been job hunting for about seven weeks, so every screen has something to show:
+
+- 15 applications in all five stages (3 Saved, 5 Applied, 3 Interview, 1 Offer, 3 Rejected), with their stage history, notes, salary ranges, contacts and resume versions.
+- Job descriptions with a strong, an average and a weak skills match, and 3 applications without a description to show the empty state.
+- 8 skills: C#, .NET, ASP.NET Core, React, TypeScript, JavaScript, SQL and Git.
+
+Every company, person, link (`example.com`, `example.org`, `example.net`) and email is made up. Dates are relative to the day the account is created, so the demo never looks old.
+
+The account is created once, the first time the API starts. After that the API never changes it, so what you add or move stays. To start over (or to get the demo data if your database already had the demo user), delete the user and start the API again; its applications, history and skills are deleted with it:
+
+```bash
+docker exec jobtrail-db psql -U jobtrail -d jobtrail -c "delete from users where email = 'jobtrail@jobtrail.com';"
+```
+
+Use your `POSTGRES_USER` and `POSTGRES_DB` from `.env` if you changed them.
 
 ### 3. Web app
 
@@ -167,19 +185,22 @@ All endpoints are documented in Swagger.
 
 **Applications** (all need the token; each user only sees and changes their own, any other id gives `404`)
 
-| Endpoint                           | Body                                     | Result                                                    |
-| ---------------------------------- | ---------------------------------------- | --------------------------------------------------------- |
-| `GET /api/applications`            |                                          | `200` with the list for the board, newest first           |
-| `GET /api/applications/export`     |                                          | `200` CSV file (same filters as the list, see below)      |
-| `GET /api/applications/{id}`       |                                          | `200` with every field and `history` (its stage changes)  |
-| `POST /api/applications`           | `{ title, company, ...details, stage? }` | `200` with the new application; `stage` defaults to saved |
-| `PUT /api/applications/{id}`       | `{ title, company, ...details }`         | `200`. Replaces the details; the stage does not change    |
-| `PUT /api/applications/{id}/stage` | `{ stage }`                              | `200`. Adds a row to `history` if the stage is new        |
-| `DELETE /api/applications/{id}`    |                                          | `204`, together with its history                          |
+| Endpoint                                  | Body                                     | Result                                                              |
+| ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------- |
+| `GET /api/applications`                   |                                          | `200` with the list for the board, newest first                     |
+| `GET /api/applications/export`            |                                          | `200` CSV file (same filters as the list, see below)                |
+| `GET /api/applications/{id}`              |                                          | `200` with every field and `history` (its stage changes)            |
+| `POST /api/applications`                  | `{ title, company, ...details, stage? }` | `200` with the new application; `stage` defaults to saved           |
+| `PUT /api/applications/{id}`              | `{ title, company, ...details }`         | `200`. Replaces the details; the stage does not change              |
+| `PUT /api/applications/{id}/stage`        | `{ stage }`                              | `200`. Adds a row to `history` if the stage is new                  |
+| `DELETE /api/applications/{id}`           |                                          | `204`, together with its history                                    |
+| `GET /api/applications/{id}/skills-match` |                                          | `200` with `{ matched, missing, score, hasDescription, hasSkills }` |
 
 - **Details:** `location`, `url`, `description`, `salaryRange`, `contactName`, `contactEmail`, `resumeVersion`, `notes` and `appliedOn` (`YYYY-MM-DD`). `title` and `company` are required.
 - **Stages:** `saved`, `applied`, `interview`, `offer` and `rejected`. Moving an application to `applied` fills `appliedOn` with today if it is empty.
-  **Skills** (all need the token; each user only sees and changes their own, any other id gives `404`)
+- **Skills match:** compares the user's skills with the saved job description. `matched` are the user's skills named in it, `missing` are common skills it names that the user does not have, and `score` is matched out of all of them, as a percentage. Whole words in any case: `Java` does not match `JavaScript`, and `C#`, `.NET` and `Node.js` work. Without a description the lists are empty and `hasDescription` is `false`.
+
+**Skills** (all need the token; each user only sees and changes their own, any other id gives `404`)
 
 | Endpoint                  | Body       | Result                                                     |
 | ------------------------- | ---------- | ---------------------------------------------------------- |

@@ -74,6 +74,23 @@ public class SkillService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    // Skills Matching for one application of the user. The rules are in SkillMatcher.
+    public async Task<SkillMatchResponse> MatchAsync(Guid userId, Guid applicationId, CancellationToken cancellationToken)
+    {
+        var application = await _db.Applications
+            .Where(a => a.Id == applicationId && a.UserId == userId)
+            .Select(a => new { a.Description })
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw new ApiException(StatusCodes.Status404NotFound, "Application not found.");
+
+        var skills = await _db.UserSkills
+            .Where(s => s.UserId == userId)
+            .Select(s => s.Name)
+            .ToListAsync(cancellationToken);
+
+        return SkillMatcher.Match(application.Description, skills);
+    }
+
     #endregion
 
     #region Validations
