@@ -1,6 +1,7 @@
 using JobTrail.Api.Contracts.Skills;
 using JobTrail.Api.Data;
 using JobTrail.Api.Exceptions;
+using JobTrail.Api.Models;
 using JobTrail.Api.Services;
 using Microsoft.AspNetCore.Http;
 
@@ -108,5 +109,71 @@ public class SkillServiceTests : IDisposable
 
         Assert.Equal(StatusCodes.Status404NotFound, ex.StatusCode);
         Assert.Single(db.UserSkills);
+    }
+
+    [Fact]
+    public async Task Match_ComparesMySkillsWithTheDescription()
+    {
+        var applicationId = AddApplication(Me, "Backend role: C#, SQL and Docker.");
+        await skillService.CreateAsync(Me, new CreateSkillRequest { Name = "C#" }, CancellationToken.None);
+        await skillService.CreateAsync(Me, new CreateSkillRequest { Name = "SQL" }, CancellationToken.None);
+        await skillService.CreateAsync(SomeoneElse, new CreateSkillRequest { Name = "Docker" }, CancellationToken.None);
+
+        var result = await skillService.MatchAsync(Me, applicationId, CancellationToken.None);
+
+        Assert.Equal(["C#", "SQL"], result.Matched);
+        Assert.Equal(["Docker"], result.Missing);
+        Assert.Equal(67, result.Score);
+    }
+
+    [Fact]
+    public async Task Match_SomeoneElsesApplication_Throws404()
+    {
+        var applicationId = AddApplication(SomeoneElse, "C# and SQL");
+
+        var ex = await Assert.ThrowsAsync<ApiException>(() => skillService.MatchAsync(Me, applicationId, CancellationToken.None));
+
+        Assert.Equal(StatusCodes.Status404NotFound, ex.StatusCode);
+    }
+
+    [Fact]
+    public async Task Match_ApplicationWithoutDescription_ReturnsEmptyLists()
+    {
+        var applicationId = AddApplication(Me, null);
+        await skillService.CreateAsync(Me, new CreateSkillRequest { Name = "C#" }, CancellationToken.None);
+
+        var result = await skillService.MatchAsync(Me, applicationId, CancellationToken.None);
+
+        Assert.Empty(result.Matched);
+        Assert.Empty(result.Missing);
+        Assert.False(result.HasDescription);
+        Assert.True(result.HasSkills);
+    }
+
+    [Fact]
+    public async Task Match_NoSkillsSaved_ListsThePostSkillsAsMissing()
+    {
+        var applicationId = AddApplication(Me, "C# and SQL");
+
+        var result = await skillService.MatchAsync(Me, applicationId, CancellationToken.None);
+
+        Assert.Empty(result.Matched);
+        Assert.Equal(["C#", "SQL"], result.Missing);
+        Assert.False(result.HasSkills);
+    }
+
+    private Guid AddApplication(Guid userId, string? description)
+    {
+        var application = new Application
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Title = "Backend Developer",
+            Company = "Fictional Labs",
+            Description = description,
+        };
+        db.Applications.Add(application);
+        db.SaveChanges();
+        return application.Id;
     }
 }
