@@ -33,6 +33,13 @@
         <p id="login-error" class="error" role="alert" hidden></p>
       </form>
 
+      <!-- Shown when signed in and a follow-up is due (today or overdue). -->
+      <section id="reminders" class="reminders" aria-labelledby="reminders-title" hidden>
+        <h2 id="reminders-title">Due follow-ups</h2>
+        <ul id="reminder-list" class="reminder-list"></ul>
+        <p id="reminders-error" class="error" role="alert" hidden></p>
+      </section>
+
       <!-- Shown when signed in: what was found on the page and the Save button. -->
       <section id="job-view" class="stack" hidden>
         <p id="job-message" class="muted"></p>

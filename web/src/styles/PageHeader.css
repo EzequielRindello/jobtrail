@@ -12,13 +12,15 @@
   color: var(--jt-heading);
   font-size: 30px;
   font-weight: 600;
+  line-height: 1.2;
   letter-spacing: normal;
 }
 
 .page-header p {
   margin: 0;
   color: var(--jt-muted);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.4;
 }
 
 .page-header-actions {

@@ -42,6 +42,7 @@ export default function AddApplicationForm({ onCreated, onCancel }: AddApplicati
         url: optional(form, 'url'),
         salaryRange: optional(form, 'salaryRange'),
         notes: optional(form, 'notes'),
+        followUpOn: optional(form, 'followUpOn'),
         stage: String(form.get('stage')) as ApplicationStage,
       });
       onCreated();
@@ -101,6 +102,11 @@ export default function AddApplicationForm({ onCreated, onCancel }: AddApplicati
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="applications-field">
+          <label htmlFor="add-follow-up">Follow up on</label>
+          <input id="add-follow-up" name="followUpOn" type="date" />
         </div>
       </div>
 

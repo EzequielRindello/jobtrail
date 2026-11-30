@@ -236,3 +236,40 @@ button:disabled {
   color: var(--accent);
   font-weight: 600;
 }
+
+/* Due follow-ups, above the job: a short list separated from the form by a line. */
+.reminders {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.reminders h2 {
+  margin: 0 0 6px;
+  color: var(--heading);
+  font-size: 14px;
+}
+
+.reminder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Company and title on the first line, the date and "Mark as done" under it. */
+.reminder-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.reminder-list a {
+  grid-column: 1 / -1;
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

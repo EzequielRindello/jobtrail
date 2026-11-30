@@ -8,8 +8,11 @@ import type {
   SaveApplicationRequest,
 } from '../api/applicationTypes';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+import ErrorState from '../components/states/ErrorState';
+import LoadingState from '../components/states/LoadingState';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../utils/errorMessage';
+import { formatDay } from '../utils/formatDay';
 
 import '../styles/Applications.css';
 import '../styles/ApplicationDetails.css';
@@ -48,6 +51,7 @@ function toDraft(application: ApplicationDetails): Draft {
     resumeVersion: application.resumeVersion ?? '',
     notes: application.notes ?? '',
     appliedOn: application.appliedOn ?? '',
+    followUpOn: application.followUpOn ?? '',
   };
 }
 
@@ -68,21 +72,12 @@ function toRequest(draft: Draft): SaveApplicationRequest {
     resumeVersion: clean(draft.resumeVersion),
     notes: clean(draft.notes),
     appliedOn: clean(draft.appliedOn),
+    followUpOn: clean(draft.followUpOn),
   };
 }
 
 // How many stage changes show before "Show earlier changes".
 const HISTORY_PREVIEW = 5;
-
-// "Nov 23, 2026" for a plain yyyy-mm-dd day, built as a local date so it never shifts a day.
-function formatDay(day: string) {
-  const [year, month, date] = day.split('-').map(Number);
-  return new Date(year, month - 1, date).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
 
 // "Nov 24, 7:12 PM" for a moment in time, in the user's language and time zone.
 function formatMoment(value: string) {
@@ -103,6 +98,8 @@ export default function ApplicationDetailsPage() {
 
   const [application, setApplication] = useState<ApplicationDetails | null>(null);
   const [loadError, setLoadError] = useState('');
+  // Changes on "Try again", to load the application again.
+  const [reloads, setReloads] = useState(0);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -127,7 +124,12 @@ export default function ApplicationDetailsPage() {
     return () => {
       ignore = true;
     };
-  }, [id]);
+  }, [id, reloads]);
+
+  function handleRetry() {
+    setLoadError('');
+    setReloads((value) => value + 1);
+  }
 
   function startEditing() {
     if (!application) return;
@@ -176,9 +178,7 @@ export default function ApplicationDetailsPage() {
         <Link to="/kanban" className="details-back">
           <ArrowLeft size={16} aria-hidden="true" /> Back to the board
         </Link>
-        <p className="applications-error" role="alert">
-          {loadError}
-        </p>
+        <ErrorState message={loadError} onRetry={handleRetry} />
       </div>
     );
   }
@@ -186,7 +186,7 @@ export default function ApplicationDetailsPage() {
   if (!application) {
     return (
       <div className="details-page">
-        <p className="applications-message">Loading...</p>
+        <LoadingState message="Loading the application..." />
       </div>
     );
   }
@@ -202,6 +202,12 @@ export default function ApplicationDetailsPage() {
       ),
     },
     { label: 'Applied on', value: application.appliedOn && formatDay(application.appliedOn) },
+    {
+      label: 'Follow-up',
+      value:
+        application.followUpOn &&
+        `${formatDay(application.followUpOn)}${application.followUpDone ? ' (done)' : ''}`,
+    },
     { label: 'Salary', value: application.salaryRange },
     { label: 'Contact', value: application.contactName },
     {
@@ -331,6 +337,16 @@ export default function ApplicationDetailsPage() {
                 type="date"
                 value={draft.appliedOn}
                 onChange={(event) => updateDraft('appliedOn', event.target.value)}
+              />
+            </div>
+
+            <div className="applications-field">
+              <label htmlFor="edit-follow-up">Follow up on</label>
+              <input
+                id="edit-follow-up"
+                type="date"
+                value={draft.followUpOn}
+                onChange={(event) => updateDraft('followUpOn', event.target.value)}
               />
             </div>
 

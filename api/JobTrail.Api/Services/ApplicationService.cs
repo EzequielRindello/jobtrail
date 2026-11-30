@@ -352,6 +352,12 @@ public class ApplicationService
         application.ResumeVersion = Clean(rq.ResumeVersion);
         application.Notes = Clean(rq.Notes);
         application.AppliedOn = rq.AppliedOn;
+        // A new follow-up date is a new reminder, so it is pending again. The same date keeps its state.
+        if (application.FollowUpOn != rq.FollowUpOn)
+        {
+            application.FollowUpOn = rq.FollowUpOn;
+            application.FollowUpDone = false;
+        }
     }
 
     // Creating it in Applied, or moving it there, dates the application if the user did not.
@@ -397,6 +403,8 @@ public class ApplicationService
             application.Notes,
             application.Stage,
             application.AppliedOn,
+            application.FollowUpOn,
+            application.FollowUpDone,
             application.CreatedAt,
             application.UpdatedAt,
             history);

@@ -1,0 +1,209 @@
+/* Dashboard: the follow-ups on the left (what to do today), the statistics on the right
+   (how the search is going). One column on smaller screens, follow-ups first. */
+
+/* Full width like the board: the follow-ups keep a reading width, the statistics take the rest. */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 24px;
+}
+
+/* Applications per week takes the whole first row of the statistics. */
+.dashboard-stats > :first-child {
+  grid-column: 1 / -1;
+}
+
+.dashboard-panel {
+  padding: 16px;
+  border: 1px solid var(--jt-border);
+  border-radius: 12px;
+  background: var(--jt-surface);
+}
+
+.dashboard-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.dashboard-panel-header h2 {
+  margin: 0;
+  color: var(--jt-heading);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.dashboard-panel-link {
+  color: var(--jt-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dashboard-panel-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dashboard-panel-link:focus-visible {
+  outline: 3px solid var(--jt-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ---------- Statistics placeholders (#40) ---------- */
+
+/* Panels in the same row match heights: the outline grows to fill what the text leaves. */
+.placeholder {
+  display: flex;
+  flex-direction: column;
+}
+
+.placeholder .placeholder-shape {
+  flex: 1;
+}
+
+.placeholder-tag {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--jt-border);
+  border-radius: 999px;
+  color: var(--jt-muted);
+  font-size: 12px;
+}
+
+.placeholder-description {
+  margin: -8px 0 16px;
+  color: var(--jt-muted);
+  font-size: 13px;
+}
+
+/* The outlines: plain shapes in the border color, clearly not a chart with data. */
+.placeholder-shape {
+  display: flex;
+  min-height: 160px;
+  padding: 12px;
+  border: 1px dashed var(--jt-border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.placeholder-weekly .placeholder-shape {
+  min-height: 200px;
+}
+
+.placeholder-columns {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+}
+
+.placeholder-columns span {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  background: var(--jt-border);
+  opacity: 0.6;
+}
+
+.placeholder-columns span:nth-child(1) {
+  height: 30%;
+}
+.placeholder-columns span:nth-child(2) {
+  height: 55%;
+}
+.placeholder-columns span:nth-child(3) {
+  height: 40%;
+}
+.placeholder-columns span:nth-child(4) {
+  height: 70%;
+}
+.placeholder-columns span:nth-child(5) {
+  height: 45%;
+}
+.placeholder-columns span:nth-child(6) {
+  height: 85%;
+}
+.placeholder-columns span:nth-child(7) {
+  height: 60%;
+}
+.placeholder-columns span:nth-child(8) {
+  height: 50%;
+}
+
+.placeholder-rows {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+}
+
+.placeholder-rows span {
+  height: 16px;
+  border-radius: 0 4px 4px 0;
+  background: var(--jt-border);
+  opacity: 0.6;
+}
+
+.placeholder-rows span:nth-child(1) {
+  width: 35%;
+}
+.placeholder-rows span:nth-child(2) {
+  width: 80%;
+}
+.placeholder-rows span:nth-child(3) {
+  width: 60%;
+}
+.placeholder-rows span:nth-child(4) {
+  width: 45%;
+}
+
+.placeholder-rate .placeholder-shape {
+  align-items: center;
+  justify-content: center;
+}
+
+.placeholder-number {
+  margin: 0;
+  color: var(--jt-border);
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+@media (max-width: 1023px) {
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .dashboard-grid,
+  .dashboard-stats {
+    gap: 16px;
+  }
+
+  .dashboard-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .placeholder-weekly .placeholder-shape {
+    min-height: 160px;
+  }
+
+  .placeholder-columns {
+    gap: 6px;
+  }
+}

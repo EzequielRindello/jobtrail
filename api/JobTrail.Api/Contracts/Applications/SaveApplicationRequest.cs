@@ -13,4 +13,5 @@ public class SaveApplicationRequest
     public string? ResumeVersion { get; init; }
     public string? Notes { get; init; }
     public DateOnly? AppliedOn { get; init; }
+    public DateOnly? FollowUpOn { get; init; }
 }

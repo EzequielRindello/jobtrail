@@ -51,6 +51,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             application.HasOne<User>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
             // The board lists one user's applications, newest first.
             application.HasIndex(a => new { a.UserId, a.CreatedAt });
+            // The reminders list reads one user's follow-up dates in order.
+            application.HasIndex(a => new { a.UserId, a.FollowUpOn });
             application.HasMany(a => a.StageChanges).WithOne().HasForeignKey(c => c.ApplicationId).OnDelete(DeleteBehavior.Cascade);
         });
 

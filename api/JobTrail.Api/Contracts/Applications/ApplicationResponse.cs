@@ -16,6 +16,8 @@ public record ApplicationResponse(
     string? Notes,
     ApplicationStage Stage,
     DateOnly? AppliedOn,
+    DateOnly? FollowUpOn,
+    bool FollowUpDone,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     IReadOnlyList<ApplicationResponse.StageChange> History)

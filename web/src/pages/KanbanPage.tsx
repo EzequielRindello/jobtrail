@@ -16,10 +16,14 @@ import Modal from '../components/Modal';
 import FilterBar from '../components/filters/FilterBar';
 import SortMenu from '../components/filters/SortMenu';
 import KanbanColumn from '../components/kanban/KanbanColumn';
+import EmptyState from '../components/states/EmptyState';
+import ErrorState from '../components/states/ErrorState';
+import LoadingState from '../components/states/LoadingState';
 import { useBoardUpdates } from '../hooks/useBoardUpdates';
 import { useToast } from '../hooks/useToast';
 import { useUrlFilters } from '../hooks/useUrlFilters';
 import { getErrorMessage } from '../utils/errorMessage';
+import '../styles/Applications.css';
 import '../styles/KanbanPage.css';
 
 // The orders the Sort menu offers. The sorting happens here, on the cards already loaded.
@@ -75,6 +79,8 @@ export default function KanbanPage() {
   const [activeStage, setActiveStage] = useState(0);
   const [adding, setAdding] = useState(false);
   const [loadError, setLoadError] = useState('');
+  // False until the first answer, so an empty board is not shown while the cards are on their way.
+  const [loaded, setLoaded] = useState(false);
   // Changes after each save, to load the board again.
   const [reloads, setReloads] = useState(0);
   const boardRef = useRef<HTMLDivElement>(null);
@@ -114,12 +120,14 @@ export default function KanbanPage() {
         if (!ignore) {
           setApplications(result);
           setLoadError('');
+          setLoaded(true);
           clearNotice();
         }
       })
       .catch((error) => {
         if (!ignore) {
           setLoadError(getErrorMessage(error));
+          setLoaded(true);
         }
       });
 
@@ -163,6 +171,16 @@ export default function KanbanPage() {
       );
       showToast({ kind: 'error', message: getErrorMessage(error) });
     }
+  }
+
+  // "Try again" after a failed load: shows the loading state again while the board reloads.
+  // With cards still on screen they stay while it reloads.
+  function handleRetry() {
+    setLoadError('');
+    if (applications.length === 0) {
+      setLoaded(false);
+    }
+    setReloads((value) => value + 1);
   }
 
   function handleSort(value: SortOption) {
@@ -219,13 +237,101 @@ export default function KanbanPage() {
   // dateField alone is not a filter: it only matters with a from or to date.
   const activeFilters = url.countActive(['search', 'stage', 'from', 'to']);
 
+  // "15 applications" under the title (or "3 match the filters"), once there are cards to count.
+  function getCountText() {
+    if (!loaded || applications.length === 0) {
+      return undefined;
+    }
+    const count = applications.length;
+    const counted = `${count} ${count === 1 ? 'application' : 'applications'}`;
+    if (activeFilters > 0) {
+      return `${counted} ${count === 1 ? 'matches' : 'match'} the filters`;
+    }
+    return counted;
+  }
+  const countText = getCountText();
+
+  // What goes where the columns are: a state while there is nothing to drag, otherwise the board.
+  function renderBoard() {
+    if (!loaded) {
+      return <LoadingState message="Loading your applications..." />;
+    }
+
+    // Nothing to show at all: the error takes the place of the board.
+    if (loadError && applications.length === 0) {
+      return <ErrorState message={loadError} onRetry={handleRetry} />;
+    }
+
+    if (applications.length === 0 && activeFilters > 0) {
+      return (
+        <EmptyState title="No applications match" message="Try other filters or clear them.">
+          <button type="button" className="state-secondary" onClick={handleClearFilters}>
+            Clear filters
+          </button>
+        </EmptyState>
+      );
+    }
+
+    if (applications.length === 0) {
+      return (
+        <EmptyState
+          title="No applications yet"
+          message="Save a job post with the browser extension, or add one by hand."
+        >
+          <button type="button" className="state-primary" onClick={() => setAdding(true)}>
+            + Add application
+          </button>
+        </EmptyState>
+      );
+    }
+
+    return (
+      <>
+        {/* A reload failed (after a save, a move or a refresh): the last cards stay visible. */}
+        {loadError && (
+          <p className="kanban-load-error" role="alert">
+            {loadError}{' '}
+            <button type="button" className="applications-text-button" onClick={handleRetry}>
+              Try again
+            </button>
+          </p>
+        )}
+        <div className="kanban-mobile-tabs">
+          {STAGES.map((stage, index) => (
+            <button
+              key={stage}
+              type="button"
+              className={activeStage === index ? 'active' : ''}
+              onClick={() => goToStage(index)}
+            >
+              {stageLabel(stage)}
+            </button>
+          ))}
+        </div>
+        <DndContext onDragEnd={handleDragEnd}>
+          <div className="kanban-board" ref={boardRef} onScroll={handleBoardScroll}>
+            {STAGES.map((stage) => (
+              <KanbanColumn
+                key={stage}
+                stage={stage}
+                title={stageLabel(stage)}
+                applications={sorted.filter((app) => app.stage === stage)}
+                onMove={handleMove}
+              />
+            ))}
+          </div>
+        </DndContext>
+      </>
+    );
+  }
+
   return (
     <div className="kanban-page">
       <div className="kanban-toolbar">
         <div className="kanban-toolbar-top">
           <div>
             <h1>Jobs</h1>
-            <p>Track and manage your job applications</p>
+            {countText && <p>{countText}</p>}
           </div>
 
           <div className="kanban-toolbar-actions">
@@ -250,12 +356,6 @@ export default function KanbanPage() {
             <ApplicationFilters values={filters} onChange={url.update} />
           </FilterBar>
         </div>
-
-        {loadError && (
-          <p className="kanban-status kanban-status-error" role="alert">
-            {loadError}
-          </p>
-        )}
       </div>
 
       {adding && (
@@ -264,31 +364,7 @@ export default function KanbanPage() {
         </Modal>
       )}
 
-      <div className="kanban-mobile-tabs">
-        {STAGES.map((stage, index) => (
-          <button
-            key={stage}
-            type="button"
-            className={activeStage === index ? 'active' : ''}
-            onClick={() => goToStage(index)}
-          >
-            {stageLabel(stage)}
-          </button>
-        ))}
-      </div>
-      <DndContext onDragEnd={handleDragEnd}>
-        <div className="kanban-board" ref={boardRef} onScroll={handleBoardScroll}>
-          {STAGES.map((stage) => (
-            <KanbanColumn
-              key={stage}
-              stage={stage}
-              title={stageLabel(stage)}
-              applications={sorted.filter((app) => app.stage === stage)}
-              onMove={handleMove}
-            />
-          ))}
-        </div>
-      </DndContext>
+      {renderBoard()}
     </div>
   );
 }

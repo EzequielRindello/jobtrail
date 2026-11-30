@@ -14,6 +14,8 @@ export default function LoginPage() {
   const redirectLocation = location.state?.from;
 
   const [error, setError] = useState('');
+  // True while the request runs, so the form cannot be sent twice.
+  const [submitting, setSubmitting] = useState(false);
   const { showToast } = useToast();
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
@@ -29,6 +31,7 @@ export default function LoginPage() {
       return;
     }
 
+    setSubmitting(true);
     try {
       const result = await login({ email, password });
       setToken(result.token, result.expiresAt);
@@ -43,6 +46,8 @@ export default function LoginPage() {
       );
     } catch (error) {
       setError(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -80,7 +85,9 @@ export default function LoginPage() {
               </p>
             )}
 
-            <button type="submit">Log In</button>
+            <button type="submit" disabled={submitting}>
+              {submitting ? 'Logging in...' : 'Log In'}
+            </button>
 
             <p className="auth-switch">
               Don't have an account? <Link to="/register">Sign up</Link>

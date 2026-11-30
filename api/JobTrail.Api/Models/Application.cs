@@ -17,6 +17,9 @@ public class Application
     public string? Notes { get; set; }
     public ApplicationStage Stage { get; set; }
     public DateOnly? AppliedOn { get; set; }
+    // Follow-up reminder: the day the user wants to check on this application, and whether they already did.
+    public DateOnly? FollowUpOn { get; set; }
+    public bool FollowUpDone { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public List<ApplicationStageChange> StageChanges { get; set; } = [];

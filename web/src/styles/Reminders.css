@@ -1,0 +1,166 @@
+/* The Follow-ups panel of the Dashboard (UpcomingReminders). The panel itself is in Dashboard.css. */
+
+.followups-group + .followups-group {
+  margin-top: 20px;
+}
+
+.followups-group h3 {
+  margin: 0 0 8px;
+  color: var(--jt-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.followups-group ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Date tile, text, and the done button. */
+.followup {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--jt-border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.followup-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  border: 1px solid var(--jt-border);
+  border-radius: 8px;
+  color: var(--jt-heading);
+  line-height: 1.1;
+}
+
+.followup-date-day {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.followup-date-month {
+  color: var(--jt-muted);
+  font-size: 11px;
+}
+
+/* Due today or overdue: the tile takes the primary color, so the due ones read first. */
+.followup-today .followup-date,
+.followup-overdue .followup-date {
+  border-color: var(--jt-primary);
+  background: var(--jt-primary);
+  color: var(--jt-on-primary);
+}
+
+.followup-today .followup-date-month,
+.followup-overdue .followup-date-month {
+  color: var(--jt-on-primary);
+}
+
+.followup-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.followup-text a {
+  overflow: hidden;
+  color: var(--jt-heading);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.followup-text a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.followup-text a:focus-visible {
+  outline: 3px solid var(--jt-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.followup-title {
+  overflow: hidden;
+  color: var(--jt-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.followup-when {
+  margin-top: 2px;
+  color: var(--jt-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.followup-overdue .followup-when {
+  color: var(--jt-error);
+}
+
+.followup-today .followup-when {
+  color: var(--jt-primary);
+}
+
+.followup-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--jt-border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--jt-muted);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.followup-done:hover:not(:disabled) {
+  border-color: var(--jt-success);
+  background: var(--jt-success);
+  color: var(--jt-on-success);
+}
+
+.followup-done:focus-visible {
+  outline: 3px solid var(--jt-focus);
+  outline-offset: 2px;
+}
+
+.followup-done:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Inside the panel the shared states drop their own frame. */
+.followups .state {
+  padding: 24px 8px;
+  border: none;
+}
+
+@media (max-width: 700px) {
+  .followup-done {
+    width: 40px;
+    height: 40px;
+  }
+}

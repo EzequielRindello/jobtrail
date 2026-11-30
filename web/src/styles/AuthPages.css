@@ -107,8 +107,13 @@
   transition: background 0.2s ease;
 }
 
-.auth-form button:hover {
+.auth-form button:hover:not(:disabled) {
   background: var(--jt-primary-hover);
+}
+
+.auth-form button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .auth-form button:focus-visible {

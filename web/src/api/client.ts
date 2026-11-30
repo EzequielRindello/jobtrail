@@ -34,10 +34,20 @@ function isJson(response: Response): boolean {
 
 // Turns a failed answer into a message a user can read: the API's own message when it sent
 // one (validation errors first), otherwise a plain sentence instead of a parser error.
+// A 401 on login is a wrong password, and on logout the session is ending anyway (logout()
+// clears the token itself), so neither one is an expired session. A 401 that arrives after the
+// token was already removed (a request still running while the user logs out) is not either.
 async function toError(response: Response, endpoint: string): Promise<Error> {
-  if (response.status === HTTP_STATUS.UNAUTHORIZED && endpoint !== API_ENDPOINTS.LOGIN) {
+  if (
+    response.status === HTTP_STATUS.UNAUTHORIZED &&
+    endpoint !== API_ENDPOINTS.LOGIN &&
+    endpoint !== API_ENDPOINTS.LOGOUT
+  ) {
+    const hadSession = getToken() !== null;
     clearToken();
-    onSessionExpired?.();
+    if (hadSession) {
+      onSessionExpired?.();
+    }
     return new Error(SESSION_EXPIRED);
   }
 

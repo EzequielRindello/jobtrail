@@ -88,6 +88,11 @@ public class DemoSeedService
             Notes = data.Notes,
         };
 
+        if (data.FollowUpInDays != null)
+        {
+            application.FollowUpOn = DateOnly.FromDateTime(today.UtcDateTime).AddDays(data.FollowUpInDays.Value);
+        }
+
         ApplicationStage? previousStage = null;
         foreach (var step in data.Steps)
         {

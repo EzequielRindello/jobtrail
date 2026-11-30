@@ -12,7 +12,6 @@ erDiagram
     users ||--o{ applications : owns
     users ||--o{ user_skills : has
     applications ||--o{ application_stage_changes : "history of"
-    applications ||--o{ reminders : "follow-ups for"
 
     users {
         uuid id PK
@@ -41,6 +40,8 @@ erDiagram
         varchar notes "max 10000"
         varchar stage "Saved, Applied, Interview, Offer, Rejected"
         date applied_on
+        date follow_up_on "follow-up reminder, null if none"
+        boolean follow_up_done "marked as done"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -51,13 +52,6 @@ erDiagram
         varchar to_stage
         timestamptz changed_at
     }
-    reminders {
-        uuid id PK
-        uuid application_id FK
-        timestamptz due_at
-        varchar note
-        timestamptz completed_at "null while pending"
-    }
     user_skills {
         uuid id PK
         uuid user_id FK
@@ -67,19 +61,19 @@ erDiagram
 
 ## Tables
 
-| Table                       | Purpose                                                                                                                                                    | Sprint | Status                      |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------- |
-| `users`                     | Accounts. The email is stored in lower case and is unique. Passwords are stored only as a salted hash.                                                     | 1      | Migration `InitialAuth`     |
-| `revoked_tokens`            | JWTs that were logged out before they expired. Every authenticated request checks this table. Expired rows are deleted on logout.                          | 1      | Migration `InitialAuth`     |
-| `applications`              | One job application. The job description is copied here so it is kept even if the post is taken down. `stage` is the current column on the board.          | 2      | Migration `AddApplications` |
-| `application_stage_changes` | One row each time an application changes stage (including the first one), used by the history view and the statistics (response rate, time in each stage). | 2      | Migration `AddApplications` |
-| `reminders`                 | Follow-up dates for an application. Due reminders show on the extension badge and as browser notifications.                                                | 4      | Planned (enhancement)       |
-| `user_skills`               | The user's skills, compared with the words in job descriptions for Skills Matching.                                                                        | 3      | Migration `AddUserSkills`   |
+| Table                       | Purpose                                                                                                                                                                                                            | Sprint | Status                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------- |
+| `users`                     | Accounts. The email is stored in lower case and is unique. Passwords are stored only as a salted hash.                                                                                                             | 1      | Migration `InitialAuth`                              |
+| `revoked_tokens`            | JWTs that were logged out before they expired. Every authenticated request checks this table. Expired rows are deleted on logout.                                                                                  | 1      | Migration `InitialAuth`                              |
+| `applications`              | One job application. The job description is copied here so it is kept even if the post is taken down. `stage` is the current column on the board. `follow_up_on` and `follow_up_done` hold its follow-up reminder. | 2, 4   | Migrations `AddApplications`, `AddFollowUpReminders` |
+| `application_stage_changes` | One row each time an application changes stage (including the first one), used by the history view and the statistics (response rate, time in each stage).                                                         | 2      | Migration `AddApplications`                          |
+| `user_skills`               | The user's skills, compared with the words in job descriptions for Skills Matching.                                                                                                                                | 3      | Migration `AddUserSkills`                            |
 
 ## Rules
 
-- **Every row belongs to a user.** `applications` and `user_skills` have a `user_id`; `application_stage_changes` and `reminders` belong to a user through their application. The API always filters by the signed-in user's id (the `sub` claim of the JWT), so nobody can read or change another user's data.
-- **Deleting cascades.** Deleting a user deletes their rows in every table. Deleting an application deletes its stage changes and reminders.
+- **Follow-up reminders** are two columns of `applications` (migration `AddFollowUpReminders`, Sprint 4): `follow_up_on` is the day to check on it and `follow_up_done` is set when the user marks it as done. One reminder per application is all the feature needs, so there is no separate table. Due reminders show on the Dashboard, the extension badge and as browser notifications.
+- **Every row belongs to a user.** `applications` and `user_skills` have a `user_id`; `application_stage_changes` belong to a user through their application. The API always filters by the signed-in user's id (the `sub` claim of the JWT), so nobody can read or change another user's data.
+- **Deleting cascades.** Deleting a user deletes their rows in every table. Deleting an application deletes its stage changes.
 - **Names.** Tables and columns use `snake_case` (set with `UseSnakeCaseNamingConvention()` in `Program.cs`). Primary keys are UUIDs; user ids are UUID v7, which sort by creation time.
 - **Dates.** Moments in time are `timestamptz` and are always written in UTC. Calendar dates with no time (like `applied_on`) are `date`.
 
