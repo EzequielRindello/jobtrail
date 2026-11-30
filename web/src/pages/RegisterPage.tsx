@@ -10,6 +10,8 @@ import { getErrorMessage } from '../utils/errorMessage';
 export default function RegisterPage() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  // True while the request runs, so the form cannot be sent twice.
+  const [submitting, setSubmitting] = useState(false);
   const { showToast } = useToast();
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
@@ -37,6 +39,7 @@ export default function RegisterPage() {
       return;
     }
 
+    setSubmitting(true);
     try {
       const result = await register({ displayName, email, password });
       setToken(result.token, result.expiresAt);
@@ -44,6 +47,8 @@ export default function RegisterPage() {
       navigate('/dashboard', { replace: true });
     } catch (error) {
       setError(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -102,7 +107,9 @@ export default function RegisterPage() {
               </p>
             )}
 
-            <button type="submit">Create Account</button>
+            <button type="submit" disabled={submitting}>
+              {submitting ? 'Creating account...' : 'Create Account'}
+            </button>
 
             <p className="auth-switch">
               Already have an account? <Link to="/login">Log in</Link>

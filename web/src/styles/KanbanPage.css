@@ -18,13 +18,15 @@
   color: var(--jt-heading);
   font-size: 30px;
   font-weight: 600;
+  line-height: 1.2;
   margin: 0 0 4px;
   letter-spacing: normal;
 }
 
 .kanban-toolbar p {
   color: var(--jt-muted);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.4;
   margin: 0;
 }
 
@@ -62,12 +64,15 @@
   margin-top: 16px;
 }
 
-.kanban-toolbar .kanban-status {
-  margin-top: 12px;
+/* The loading, empty and error states take the place of the board. */
+.kanban-page > .state {
+  margin-top: 20px;
 }
 
-.kanban-toolbar .kanban-status-error {
+.kanban-load-error {
+  margin: 12px 0 0;
   color: var(--jt-error);
+  font-size: 14px;
 }
 
 .kanban-board {
@@ -93,6 +98,12 @@
   font-size: 15px;
   font-weight: 600;
   margin: 0 0 16px;
+}
+
+.kanban-column-empty {
+  margin: 0;
+  color: var(--jt-muted);
+  font-size: 14px;
 }
 
 .kanban-count {

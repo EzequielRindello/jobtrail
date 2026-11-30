@@ -99,6 +99,25 @@ export function findDuplicates(job: ExtractedJob, token: string): Promise<Duplic
   );
 }
 
+// A pending follow-up (GET /api/reminders). isDue: the date is today or already passed, in the
+// time zone this request sends.
+export interface Reminder {
+  applicationId: string;
+  title: string;
+  company: string;
+  stage: string;
+  followUpOn: string;
+  isDue: boolean;
+}
+
+export function getReminders(token: string): Promise<Reminder[]> {
+  return request<Reminder[]>('GET', '/api/reminders', undefined, token);
+}
+
+export function markReminderDone(applicationId: string, token: string): Promise<void> {
+  return request<void>('PUT', `/api/reminders/${applicationId}/done`, undefined, token);
+}
+
 export function createApplication(job: ExtractedJob, token: string): Promise<CreatedApplication> {
   return request<CreatedApplication>(
     'POST',

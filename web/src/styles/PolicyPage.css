@@ -4,7 +4,8 @@
   line-height: 1.5;
 }
 
-.page-header {
+/* Only on these pages: without the .policy-page scope it removed the header margin everywhere. */
+.policy-page .page-header {
   margin-bottom: 0;
 }
 

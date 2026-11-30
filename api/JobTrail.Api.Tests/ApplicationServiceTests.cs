@@ -391,6 +391,49 @@ public class ApplicationServiceTests : IDisposable
         Assert.Equal("2026-11-10", lines[1].Split(',')[6]);
     }
 
+    [Fact]
+    public async Task Create_WithFollowUpDate_StoresAPendingReminder()
+    {
+        var rq = new CreateApplicationRequest { Title = "QA Engineer", Company = "Example Co", FollowUpOn = Today.AddDays(3) };
+
+        var response = await applicationService.CreateAsync(Me, rq, CancellationToken.None);
+
+        Assert.Equal(Today.AddDays(3), response.FollowUpOn);
+        Assert.False(response.FollowUpDone);
+    }
+
+    [Fact]
+    public async Task Save_NewFollowUpDate_ReopensADoneReminder()
+    {
+        var created = await CreateWithDoneFollowUpAsync(Today);
+
+        var response = await applicationService.SaveAsync(Me, created.Id, SaveRequest(Today.AddDays(7)), CancellationToken.None);
+
+        Assert.Equal(Today.AddDays(7), response.FollowUpOn);
+        Assert.False(response.FollowUpDone);
+    }
+
+    [Fact]
+    public async Task Save_SameFollowUpDate_KeepsItDone()
+    {
+        var created = await CreateWithDoneFollowUpAsync(Today);
+
+        var response = await applicationService.SaveAsync(Me, created.Id, SaveRequest(Today), CancellationToken.None);
+
+        Assert.True(response.FollowUpDone);
+    }
+
+    [Fact]
+    public async Task Save_WithoutFollowUpDate_ClearsTheReminder()
+    {
+        var created = await CreateWithDoneFollowUpAsync(Today);
+
+        var response = await applicationService.SaveAsync(Me, created.Id, SaveRequest(null), CancellationToken.None);
+
+        Assert.Null(response.FollowUpOn);
+        Assert.False(response.FollowUpDone);
+    }
+
     // A service as it runs for one request, with the X-Time-Zone header the client sent (null = no header).
     private ApplicationService CreateService(string? timeZone)
     {
@@ -413,5 +456,21 @@ public class ApplicationServiceTests : IDisposable
     {
         var rq = new CreateApplicationRequest { Title = title, Company = company, Stage = stage, AppliedOn = appliedOn };
         return await applicationService.CreateAsync(userId, rq, CancellationToken.None);
+    }
+
+    // An application whose reminder the user already marked as done.
+    private async Task<ApplicationResponse> CreateWithDoneFollowUpAsync(DateOnly followUpOn)
+    {
+        var rq = new CreateApplicationRequest { Title = "QA Engineer", Company = "Example Co", FollowUpOn = followUpOn };
+        var created = await applicationService.CreateAsync(Me, rq, CancellationToken.None);
+        var application = await db.Applications.FirstAsync(a => a.Id == created.Id);
+        application.FollowUpDone = true;
+        await db.SaveChangesAsync();
+        return created;
+    }
+
+    private static SaveApplicationRequest SaveRequest(DateOnly? followUpOn)
+    {
+        return new SaveApplicationRequest { Title = "QA Engineer", Company = "Example Co", FollowUpOn = followUpOn };
     }
 }

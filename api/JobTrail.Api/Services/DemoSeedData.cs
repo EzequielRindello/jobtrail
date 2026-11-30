@@ -30,6 +30,9 @@ public static class DemoSeedData
         public string? ResumeVersion { get; init; }
         public string? Notes { get; init; }
 
+        // Follow-up reminder, in days from the day the demo user is created (negative = already overdue).
+        public int? FollowUpInDays { get; init; }
+
         // In order. The first one is when it was saved, the last one is the stage it is in now.
         public required Step[] Steps { get; init; }
     }
@@ -136,6 +139,7 @@ public static class DemoSeedData
             ContactEmail = "maya.thornton@example.com",
             ResumeVersion = "Backend focus v2",
             Notes = "Maya replied on LinkedIn and said the team reviews applications every Monday.",
+            FollowUpInDays = -1,
             Steps =
             [
                 new(ApplicationStage.Saved, 12, 16, 30),
@@ -287,6 +291,7 @@ public static class DemoSeedData
             ContactEmail = "daniel.okafor@example.com",
             ResumeVersion = "Full stack v3",
             Notes = "Recruiter call went well. Technical interview with two engineers: pair programming on a small React and C# feature. Prepare questions about the on-call rotation.",
+            FollowUpInDays = 3,
             Steps =
             [
                 new(ApplicationStage.Saved, 30, 15, 0),
@@ -327,6 +332,7 @@ public static class DemoSeedData
             ContactEmail = "priya.raman@example.com",
             ResumeVersion = "Full stack v3",
             Notes = "First interview with Priya (engineering manager). Next step: a take-home exercise.",
+            FollowUpInDays = 0,
             Steps =
             [
                 new(ApplicationStage.Applied, 31, 14, 40),
@@ -361,6 +367,7 @@ public static class DemoSeedData
             SalaryRange = "$70,000 - $85,000",
             ResumeVersion = "Frontend focus v1",
             Notes = "Portfolio review went well. They asked for a live coding session next.",
+            FollowUpInDays = 6,
             Steps =
             [
                 new(ApplicationStage.Saved, 24, 20, 5),

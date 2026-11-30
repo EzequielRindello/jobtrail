@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 
 import { logout } from '../api/authApi';
@@ -29,16 +29,22 @@ export default function AppLayout() {
     return () => setSessionExpiredHandler(() => {});
   }, [navigate, showToast]);
 
+  const [loggingOut, setLoggingOut] = useState(false);
   const isLoggedIn = hasSession();
 
+  // logout() always removes the token from this device, even when the API call fails (expired
+  // token, server down), so the user is logged out in every case and sees one message.
   async function handleLogout() {
+    setLoggingOut(true);
     try {
       await logout();
-      showToast({ kind: 'success', message: 'You are logged out.' });
-      navigate('/login');
     } catch {
-      showToast({ kind: 'error', message: 'Logout failed. Please try again.' });
+      // Nothing to tell: the session on this device is already gone.
+    } finally {
+      setLoggingOut(false);
     }
+    showToast({ kind: 'success', message: 'You are logged out.' });
+    navigate('/login');
   }
 
   return (
@@ -70,7 +76,12 @@ export default function AppLayout() {
           {isLoggedIn && <GlobalSearch key={location.key} />}
 
           {isLoggedIn ? (
-            <button type="button" className="logout-button" onClick={handleLogout}>
+            <button
+              type="button"
+              className="logout-button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+            >
               Log Out
             </button>
           ) : (

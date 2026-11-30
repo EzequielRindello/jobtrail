@@ -58,6 +58,14 @@ namespace JobTrail.Api.Data.Migrations
                         .HasColumnType("character varying(100000)")
                         .HasColumnName("description");
 
+                    b.Property<bool>("FollowUpDone")
+                        .HasColumnType("boolean")
+                        .HasColumnName("follow_up_done");
+
+                    b.Property<DateOnly?>("FollowUpOn")
+                        .HasColumnType("date")
+                        .HasColumnName("follow_up_on");
+
                     b.Property<string>("Location")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -108,6 +116,9 @@ namespace JobTrail.Api.Data.Migrations
 
                     b.HasIndex("UserId", "CreatedAt")
                         .HasDatabaseName("ix_applications_user_id_created_at");
+
+                    b.HasIndex("UserId", "FollowUpOn")
+                        .HasDatabaseName("ix_applications_user_id_follow_up_on");
 
                     b.ToTable("applications", (string)null);
                 });

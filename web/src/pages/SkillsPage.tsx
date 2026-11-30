@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { addSkill, deleteSkill, getSkills, type Skill } from '../api/skillsApi';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
-import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
 import FilterBar from '../components/filters/FilterBar';
 import SearchField from '../components/filters/SearchField';
 import SortMenu from '../components/filters/SortMenu';
+import EmptyState from '../components/states/EmptyState';
+import ErrorState from '../components/states/ErrorState';
+import LoadingState from '../components/states/LoadingState';
 import { useToast } from '../hooks/useToast';
 import { useUrlFilters } from '../hooks/useUrlFilters';
 import { getErrorMessage } from '../utils/errorMessage';
@@ -32,17 +35,21 @@ function sortByName(skills: Skill[]): Skill[] {
   );
 }
 
+// The user's skills: a field to add one right away, then the list as chips. The skills are
+// compared with the saved job descriptions (Skills Matching).
 export default function SkillsPage() {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // Changes on "Try again", to load the skills again.
+  const [reloads, setReloads] = useState(0);
+  // The add field: what is typed, whether it is saving, and its own error message.
   const [name, setName] = useState('');
-  // The Add skill modal: whether it is open, saving, and its own error message.
-  const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   // The skill the user is being asked to confirm removing, if any.
   const [skillToDelete, setSkillToDelete] = useState<Skill | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
   const url = useUrlFilters(URL_DEFAULTS);
   const { showToast } = useToast();
   const sortBy: SortOption = url.values.sort === 'za' ? 'za' : 'az';
@@ -77,7 +84,13 @@ export default function SkillsPage() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [reloads]);
+
+  function handleRetry() {
+    setError('');
+    setLoading(true);
+    setReloads((value) => value + 1);
+  }
 
   async function handleAdd(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -85,6 +98,7 @@ export default function SkillsPage() {
 
     if (name.trim() === '') {
       setFormError('Enter the skill.');
+      nameInput.current?.focus();
       return;
     }
 
@@ -92,19 +106,15 @@ export default function SkillsPage() {
     try {
       const skill = await addSkill(name.trim());
       setSkills((current) => sortByName([...current, skill]));
-      closeModal();
+      setName('');
       showToast({ kind: 'success', message: `"${skill.name}" added to your skills.` });
     } catch (error) {
       setFormError(getErrorMessage(error));
     } finally {
       setSaving(false);
+      // Ready for the next one, without reaching for the mouse.
+      nameInput.current?.focus();
     }
-  }
-
-  function closeModal() {
-    setAdding(false);
-    setName('');
-    setFormError('');
   }
 
   // Runs when the user confirms in the delete modal. If it throws, the modal shows the error.
@@ -126,64 +136,69 @@ export default function SkillsPage() {
     showToast({ id: 'filters', kind: 'info', message: 'Filters cleared.' });
   }
 
+  // "8 skills" under the title once they are loaded; nothing while loading or when there are none.
+  const countText =
+    !loading && skills.length > 0
+      ? `${skills.length} ${skills.length === 1 ? 'skill' : 'skills'}`
+      : undefined;
+
+  function renderList() {
+    if (loading) {
+      return <LoadingState message="Loading your skills..." />;
+    }
+
+    if (error) {
+      return <ErrorState message={error} onRetry={handleRetry} />;
+    }
+
+    if (skills.length === 0) {
+      return <EmptyState title="No skills yet" message="Add the first one above." />;
+    }
+
+    return (
+      <>
+        <div className="skills-toolbar">
+          <FilterBar activeCount={url.countActive(['search'])} onClear={handleClearFilters}>
+            <SortMenu options={SORT_OPTIONS} value={sortBy} onChange={handleSort} />
+            <SearchField
+              value={url.values.search}
+              onChange={(value) => url.update({ search: value })}
+              placeholder="Search skills"
+              label="Search skills"
+            />
+          </FilterBar>
+        </div>
+
+        {visible.length === 0 ? (
+          <EmptyState title="No skills match this search">
+            <button type="button" className="state-secondary" onClick={handleClearFilters}>
+              Clear filters
+            </button>
+          </EmptyState>
+        ) : (
+          <ul className="skills-chips">
+            {visible.map((skill) => (
+              <li key={skill.id}>
+                <span>{skill.name}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove ${skill.name}`}
+                  title="Remove"
+                  onClick={() => setSkillToDelete(skill)}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="skills-page">
-      <PageHeader
-        title="My skills"
-        subtitle="Add the skills you have. JobTrail will compare them with job descriptions in a later version."
-        actions={
-          <button
-            type="button"
-            className="applications-primary"
-            onClick={() => setAdding(true)}
-            disabled={adding}
-          >
-            + Add skill
-          </button>
-        }
-      />
-
-      {/* Same modal and form styles as "Add application" on the board. */}
-      {adding && (
-        <Modal title="Add skill" small onClose={closeModal}>
-          <form className="applications-form" onSubmit={handleAdd}>
-            <h2>Add skill</h2>
-
-            <div className="applications-field">
-              <label htmlFor="skill-name">
-                Skill{' '}
-                <span className="required-mark" aria-hidden="true">
-                  *
-                </span>
-              </label>
-              <input
-                id="skill-name"
-                type="text"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={MAX_SKILL_LENGTH}
-                placeholder="For example: React"
-                autoFocus
-              />
-            </div>
-
-            {formError && (
-              <p className="applications-error" role="alert">
-                {formError}
-              </p>
-            )}
-
-            <div className="applications-form-actions">
-              <button type="button" className="applications-secondary" onClick={closeModal}>
-                Cancel
-              </button>
-              <button type="submit" className="applications-primary" disabled={saving}>
-                {saving ? 'Saving...' : 'Save skill'}
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
+      <PageHeader title="My skills" subtitle={countText} />
 
       {skillToDelete && (
         <ConfirmDeleteModal
@@ -195,48 +210,39 @@ export default function SkillsPage() {
         />
       )}
 
-      {error && (
-        <p className="skills-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      {skills.length > 0 && (
-        <div className="skills-filters">
-          <FilterBar activeCount={url.countActive(['search'])} onClear={handleClearFilters}>
-            <SortMenu options={SORT_OPTIONS} value={sortBy} onChange={handleSort} />
-            <SearchField
-              value={url.values.search}
-              onChange={(value) => url.update({ search: value })}
-              placeholder="Search skills"
-              label="Search skills"
-            />
-          </FilterBar>
-        </div>
-      )}
-
-      {loading ? (
-        <p className="skills-muted">Loading...</p>
-      ) : skills.length === 0 ? (
-        <p className="skills-muted">You have not added any skills yet.</p>
-      ) : visible.length === 0 ? (
-        <p className="skills-muted">No skills match this search.</p>
-      ) : (
-        <ul className="skills-list">
-          {visible.map((skill) => (
-            <li key={skill.id}>
-              <span>{skill.name}</span>
-              <button
-                type="button"
-                aria-label={`Remove ${skill.name}`}
-                onClick={() => setSkillToDelete(skill)}
-              >
-                Remove
+      <section className="skills-panel" aria-label="Your skills">
+        <form className="skills-add" onSubmit={handleAdd} noValidate>
+          <div className="applications-field">
+            <label htmlFor="skill-name">Add a skill</label>
+            <div className="skills-add-row">
+              <input
+                ref={nameInput}
+                id="skill-name"
+                type="text"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={MAX_SKILL_LENGTH}
+                placeholder="For example: React"
+                aria-describedby="skill-hint"
+                autoComplete="off"
+              />
+              <button type="submit" className="applications-primary" disabled={saving}>
+                {saving ? 'Adding...' : 'Add skill'}
               </button>
-            </li>
-          ))}
-        </ul>
-      )}
+            </div>
+          </div>
+          <p id="skill-hint" className="skills-hint">
+            Compared with the job descriptions you save, to show what a job asks for.
+          </p>
+          {formError && (
+            <p className="applications-error" role="alert">
+              {formError}
+            </p>
+          )}
+        </form>
+
+        <div className="skills-list">{renderList()}</div>
+      </section>
     </div>
   );
 }

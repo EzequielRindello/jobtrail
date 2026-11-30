@@ -1,6 +1,7 @@
 // The popup that opens from the toolbar button. Two screens:
 // 1. Sign in, when there is no saved session.
-// 2. The job found on the current tab, in a form to check and fix before saving it.
+// 2. The job found on the current tab, in a form to check and fix before saving it,
+//    with the due follow-up reminders above it.
 
 import {
   ApiError,
@@ -8,7 +9,9 @@ import {
   findDuplicates,
   login,
   logout,
+  markReminderDone,
   type DuplicateApplication,
+  type Reminder,
 } from './api';
 import { WEB_URL } from './config';
 import { extractJob, type ExtractedJob } from './extractJob';
@@ -20,6 +23,8 @@ import {
   type JobFormErrors,
   type JobFormValues,
 } from './jobForm';
+import { syncReminders } from './reminderSync';
+import { formatDay } from './reminders';
 import { clearSession, getSession, saveSession, type Session } from './session';
 
 function element<T extends HTMLElement>(id: string): T {
@@ -47,6 +52,10 @@ const proceedButton = element<HTMLButtonElement>('proceed-button');
 const jobError = element('job-error');
 const boardLink = element<HTMLAnchorElement>('board-link');
 
+const remindersView = element('reminders');
+const reminderList = element<HTMLUListElement>('reminder-list');
+const remindersError = element('reminders-error');
+
 // Each form field has an input "job-<name>" and an error line "job-<name>-error".
 const FORM_FIELDS = Object.keys(emptyForm()) as (keyof JobFormValues)[];
 
@@ -67,6 +76,7 @@ function showLogin(): void {
   session = null;
   show(loading, false);
   show(jobView, false);
+  show(remindersView, false);
   show(userGreeting, false);
   show(logoutButton, false);
   show(loginView, true);
@@ -94,6 +104,8 @@ logoutButton.addEventListener('click', async () => {
   const token = session?.token;
   await clearSession();
   showLogin();
+  // Without a session the badge is cleared.
+  await syncReminders();
 
   // The local session is already gone; this also stops the token from working on the API.
   if (token) {
@@ -134,6 +146,9 @@ async function showJob(): Promise<void> {
 
   show(manualButton, false);
 
+  // Runs next to the page reading, without waiting for it.
+  void showReminders();
+
   const job = await readJobFromActiveTab();
   if (!job) {
     // The message says why; the user can still type the job in.
@@ -147,6 +162,66 @@ async function showJob(): Promise<void> {
   const duplicate = await findDuplicate(job);
   if (duplicate) {
     showDuplicateWarning(duplicate);
+  }
+}
+
+// ---------- Due follow-ups ----------
+
+// Lists the due reminders (the same check also updates the badge). Nothing is shown when none
+// is due or when they could not be read: the reminders are a side note to saving a job.
+async function showReminders(): Promise<void> {
+  const reminders = await syncReminders();
+  const due = (reminders ?? []).filter((reminder) => reminder.isDue);
+
+  reminderList.replaceChildren(...due.map(createReminderItem));
+  showError(remindersError, null);
+  show(remindersView, due.length > 0);
+}
+
+// Built with DOM calls (not innerHTML), so a company name can never become markup.
+function createReminderItem(reminder: Reminder): HTMLLIElement {
+  const item = document.createElement('li');
+
+  const text = document.createElement('a');
+  text.href = `${WEB_URL}/applications/${reminder.applicationId}`;
+  text.target = '_blank';
+  text.rel = 'noreferrer';
+  text.textContent = `${reminder.company}: ${reminder.title}`;
+
+  const date = document.createElement('span');
+  date.className = 'muted';
+  date.textContent = formatDay(reminder.followUpOn);
+
+  const doneButton = document.createElement('button');
+  doneButton.type = 'button';
+  doneButton.className = 'link-button';
+  doneButton.textContent = 'Mark as done';
+  doneButton.setAttribute('aria-label', `Mark the follow-up with ${reminder.company} as done`);
+  doneButton.addEventListener('click', () => handleReminderDone(reminder, doneButton));
+
+  item.append(text, date, doneButton);
+  return item;
+}
+
+async function handleReminderDone(reminder: Reminder, button: HTMLButtonElement): Promise<void> {
+  if (!session) {
+    return;
+  }
+
+  button.disabled = true;
+  showError(remindersError, null);
+  try {
+    await markReminderDone(reminder.applicationId, session.token);
+    await showReminders();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      await clearSession();
+      showLogin();
+      showError(loginError, 'Your session ended. Sign in again.');
+      return;
+    }
+    showError(remindersError, error instanceof ApiError ? error.message : 'Something went wrong.');
+    button.disabled = false;
   }
 }
 

@@ -156,6 +156,21 @@ public class DemoSeedServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Seed_FollowUps_ShowOverdueTodayAndUpcomingReminders()
+    {
+        await seedService.SeedAsync(CancellationToken.None);
+
+        var today = DateOnly.FromDateTime(TestHelpers.Now.UtcDateTime);
+        var followUps = await db.Applications
+            .Where(a => a.FollowUpOn != null)
+            .OrderBy(a => a.FollowUpOn)
+            .Select(a => new { a.FollowUpOn, a.FollowUpDone })
+            .ToListAsync();
+        Assert.Equal([today.AddDays(-1), today, today.AddDays(3), today.AddDays(6)], followUps.Select(f => f.FollowUpOn!.Value));
+        Assert.All(followUps, f => Assert.False(f.FollowUpDone));
+    }
+
+    [Fact]
     public async Task Seed_UsesOnlyFictionalLinksAndEmails()
     {
         await seedService.SeedAsync(CancellationToken.None);

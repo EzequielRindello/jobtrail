@@ -84,6 +84,11 @@
   background: var(--jt-surface);
 }
 
+.logout-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* Log In is the main action when there is no session, so it uses the primary color. */
 .login-button {
   border-color: var(--jt-primary);
