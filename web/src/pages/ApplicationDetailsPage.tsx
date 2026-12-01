@@ -8,6 +8,7 @@ import type {
   SaveApplicationRequest,
 } from '../api/applicationTypes';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+import SkillsMatch from '../components/SkillsMatch';
 import ErrorState from '../components/states/ErrorState';
 import LoadingState from '../components/states/LoadingState';
 import { useToast } from '../hooks/useToast';
@@ -455,6 +456,7 @@ export default function ApplicationDetailsPage() {
           </section>
 
           <aside className="details-side">
+            <SkillsMatch key={id} applicationId={id} onAddDescription={startEditing} />
             <section className="details-panel" aria-labelledby="details-title">
               <h2 id="details-title">Details</h2>
               {filledFields.length > 0 && (

@@ -6,6 +6,7 @@ import type {
   ApplicationSummary,
   CreateApplicationRequest,
   ApplicationStage,
+  SkillMatchResponse,
 } from './applicationTypes';
 
 // Re-exported so the board components can keep importing the type from here.
@@ -69,6 +70,10 @@ export async function createApplication(data: CreateApplicationRequest) {
 
 export async function getApplication(id: string) {
   return apiRequest<ApplicationDetails>(`/api/applications/${id}`, undefined, 'GET');
+}
+
+export async function getSkillsMatch(id: string) {
+  return apiRequest<SkillMatchResponse>(`/api/applications/${id}/skills-match`, undefined, 'GET');
 }
 
 export async function saveApplication(id: string, data: SaveApplicationRequest) {
