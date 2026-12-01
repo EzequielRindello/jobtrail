@@ -233,6 +233,16 @@ All endpoints are documented in Swagger (Development only).
 
 A reminder is the `followUpOn` date of an application. `isDue` is `true` when that day is today or already passed.
 
+**Statistics** (needs the token; counts only the signed-in user's applications)
+
+| Endpoint              | Body | Result                                                                  |
+| --------------------- | ---- | ----------------------------------------------------------------------- |
+| `GET /api/statistics` |      | `200` with `{ applicationsPerWeek, responseRate, averageDaysPerStage }` |
+
+- **applicationsPerWeek:** the last 8 weeks, oldest first, as `{ weekStart, count }`. Weeks start on Monday, empty weeks have `count: 0`, and an application counts in the week of its `appliedOn`.
+- **responseRate:** `{ appliedCount, respondedCount, percentage }`. `appliedCount` is how many applications reached `applied`, `respondedCount` how many of those later moved to `interview`, `offer` or `rejected`. `percentage` has one decimal and is `null` when `appliedCount` is 0.
+- **averageDaysPerStage:** one `{ stage, averageDays }` per stage, in board order, from the stage history. The stage an application is in now is not counted because it has not ended. `averageDays` has one decimal and is `null` when no application has left that stage yet.
+
 **Skills** (all need the token; each user only sees and changes their own, any other id gives `404`)
 
 | Endpoint                  | Body       | Result                                                     |

@@ -3,6 +3,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { STAGES, type ApplicationStage } from '../../api/applicationTypes';
+import { companyInitials } from '../../utils/companyInitials';
 
 // "Nov 10": short, in the user's language.
 function formatDay(date: Date) {
@@ -83,7 +84,7 @@ export default function JobCard({
       {/* Only what is needed to recognize the job; the rest is on the details page. */}
       <div className="job-card-header">
         <span className="job-card-avatar" aria-hidden="true">
-          {company.trim().charAt(0).toUpperCase()}
+          {companyInitials(company)}
         </span>
         <div className="job-card-heading">
           {/* The title opens the details page. Stopping pointerdown keeps it from starting a drag. */}

@@ -139,8 +139,10 @@
   border-radius: 8px;
   background: var(--jt-primary);
   color: var(--jt-on-primary);
-  font-size: 14px;
+  /* 13px so two wide letters ("WM") still fit in the 32px square. */
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .job-card-heading {
