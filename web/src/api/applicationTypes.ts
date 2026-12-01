@@ -91,3 +91,12 @@ export interface Reminder {
   followUpOn: string;
   isDue: boolean;
 }
+
+// Skills match result (GET /api/applications/{id}/skills-match)
+export interface SkillMatchResponse {
+  matched: string[];
+  missing: string[];
+  score: number;
+  hasDescription: boolean;
+  hasSkills: boolean;
+}
