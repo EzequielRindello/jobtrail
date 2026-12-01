@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getSkillsMatch } from '../api/applicationsApi';
 import type { SkillMatchResponse } from '../api/applicationTypes';
+import { addSkill } from '../api/skillsApi';
+import Modal from './Modal';
 import ErrorState from './states/ErrorState';
 import LoadingState from './states/LoadingState';
+import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../utils/errorMessage';
 import '../styles/SkillsMatch.css';
 
@@ -16,6 +19,11 @@ export default function SkillsMatch({ applicationId, onAddDescription }: SkillsM
   const [match, setMatch] = useState<SkillMatchResponse | null>(null);
   const [loadError, setLoadError] = useState('');
   const [reloads, setReloads] = useState(0);
+  // The missing skill the user clicked, while the "add it?" window is open.
+  const [skillToAdd, setSkillToAdd] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState('');
+  const { showToast } = useToast();
 
   useEffect(() => {
     let ignore = false;
@@ -40,6 +48,31 @@ export default function SkillsMatch({ applicationId, onAddDescription }: SkillsM
   function handleRetry() {
     setLoadError('');
     setReloads((value) => value + 1);
+  }
+
+  function openAddSkill(skill: string) {
+    setAddError('');
+    setSkillToAdd(skill);
+  }
+
+  // Adds the skill to the user's list and reloads the match, so it moves to "Matched" without leaving the page.
+  async function handleAddSkill() {
+    if (!skillToAdd) {
+      return;
+    }
+
+    setAdding(true);
+    setAddError('');
+    try {
+      const skill = await addSkill(skillToAdd);
+      setSkillToAdd(null);
+      setReloads((value) => value + 1);
+      showToast({ kind: 'success', message: `"${skill.name}" added to your skills.` });
+    } catch (error) {
+      setAddError(getErrorMessage(error));
+    } finally {
+      setAdding(false);
+    }
   }
 
   return (
@@ -103,7 +136,13 @@ export default function SkillsMatch({ applicationId, onAddDescription }: SkillsM
               <ul className="skills-match-list">
                 {match.missing.map((skill) => (
                   <li key={skill} className="skills-match-missing">
-                    <Link to="/skills">{skill}</Link>
+                    <button
+                      type="button"
+                      onClick={() => openAddSkill(skill)}
+                      title={`Add ${skill} to your skills`}
+                    >
+                      {skill}
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -112,6 +151,43 @@ export default function SkillsMatch({ applicationId, onAddDescription }: SkillsM
             )}
           </div>
         </div>
+      )}
+
+      {skillToAdd && (
+        <Modal title="Add skill" small onClose={() => setSkillToAdd(null)}>
+          <div className="applications-form">
+            <h2>Add skill</h2>
+            <p className="applications-confirm-message">
+              Do you want to add <strong>{skillToAdd}</strong> to your skills?
+            </p>
+
+            {addError && (
+              <p className="applications-error" role="alert">
+                {addError}
+              </p>
+            )}
+
+            <div className="applications-form-actions">
+              <button
+                type="button"
+                className="applications-secondary"
+                onClick={() => setSkillToAdd(null)}
+                disabled={adding}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="applications-primary"
+                onClick={handleAddSkill}
+                disabled={adding}
+                autoFocus
+              >
+                {adding ? 'Adding...' : 'Add skill'}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
     </section>
   );
