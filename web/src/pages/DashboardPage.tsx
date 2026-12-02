@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import PageHeader from '../components/PageHeader';
 import UpcomingReminders from '../components/UpcomingReminders';
-import StatisticsPlaceholder from '../components/dashboard/StatisticsPlaceholder';
+import StatisticsCharts from '../components/dashboard/StatisticsCharts';
 
 import '../styles/Dashboard.css';
 
@@ -23,24 +23,7 @@ export default function DashboardPage() {
         <UpcomingReminders onDueCountChange={setDueCount} />
 
         <div className="dashboard-stats">
-          {/* #40 (Vera): replace with the applications-per-week chart. */}
-          <StatisticsPlaceholder
-            shape="weekly"
-            title="Applications per week"
-            description="How many jobs you applied to in each of the last 8 weeks."
-          />
-          {/* #40 (Vera): replace with the response rate. */}
-          <StatisticsPlaceholder
-            shape="rate"
-            title="Response rate"
-            description="How many of your applications got an answer."
-          />
-          {/* #40 (Vera): replace with the average-days-per-stage chart. */}
-          <StatisticsPlaceholder
-            shape="stages"
-            title="Average days per stage"
-            description="How long applications stay in each stage."
-          />
+          <StatisticsCharts />
         </div>
       </div>
     </div>

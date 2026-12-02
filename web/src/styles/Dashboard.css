@@ -60,35 +60,23 @@
   border-radius: 2px;
 }
 
-/* ---------- Statistics placeholders (#40) ---------- */
-
-/* Panels in the same row match heights: the outline grows to fill what the text leaves. */
-.placeholder {
+/* ---------- Statistics panels (#40) ---------- */
+.statistics-panel {
   display: flex;
   flex-direction: column;
 }
 
-.placeholder .placeholder-shape {
+.statistics-panel .statistics-chart {
   flex: 1;
 }
 
-.placeholder-tag {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border: 1px solid var(--jt-border);
-  border-radius: 999px;
-  color: var(--jt-muted);
-  font-size: 12px;
-}
-
-.placeholder-description {
+.statistics-description {
   margin: -8px 0 16px;
   color: var(--jt-muted);
   font-size: 13px;
 }
 
-/* The outlines: plain shapes in the border color, clearly not a chart with data. */
-.placeholder-shape {
+.statistics-chart {
   display: flex;
   min-height: 160px;
   padding: 12px;
@@ -97,90 +85,39 @@
   background: var(--bg);
 }
 
-.placeholder-weekly .placeholder-shape {
+/* Center shared states inside statistics panels without duplicate borders. */
+.statistics-chart > .state {
+  flex: 1;
+  justify-content: center;
+  border: none;
+  padding: 12px;
+}
+
+.statistics-weekly .statistics-chart {
   min-height: 200px;
 }
 
-.placeholder-columns {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  width: 100%;
-  height: 100%;
-}
-
-.placeholder-columns span {
-  flex: 1;
-  border-radius: 4px 4px 0 0;
-  background: var(--jt-border);
-  opacity: 0.6;
-}
-
-.placeholder-columns span:nth-child(1) {
-  height: 30%;
-}
-.placeholder-columns span:nth-child(2) {
-  height: 55%;
-}
-.placeholder-columns span:nth-child(3) {
-  height: 40%;
-}
-.placeholder-columns span:nth-child(4) {
-  height: 70%;
-}
-.placeholder-columns span:nth-child(5) {
-  height: 45%;
-}
-.placeholder-columns span:nth-child(6) {
-  height: 85%;
-}
-.placeholder-columns span:nth-child(7) {
-  height: 60%;
-}
-.placeholder-columns span:nth-child(8) {
-  height: 50%;
-}
-
-.placeholder-rows {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 14px;
-  width: 100%;
-  height: 100%;
-}
-
-.placeholder-rows span {
-  height: 16px;
-  border-radius: 0 4px 4px 0;
-  background: var(--jt-border);
-  opacity: 0.6;
-}
-
-.placeholder-rows span:nth-child(1) {
-  width: 35%;
-}
-.placeholder-rows span:nth-child(2) {
-  width: 80%;
-}
-.placeholder-rows span:nth-child(3) {
-  width: 60%;
-}
-.placeholder-rows span:nth-child(4) {
-  width: 45%;
-}
-
-.placeholder-rate .placeholder-shape {
+.statistics-rate .statistics-chart {
   align-items: center;
   justify-content: center;
 }
 
-.placeholder-number {
+.statistics-number {
   margin: 0;
-  color: var(--jt-border);
+  color: var(--jt-primary);
   font-size: 56px;
   font-weight: 600;
   line-height: 1;
+}
+
+.statistics-chart .recharts-label {
+  font-size: 12px;
+  fill: var(--jt-muted);
+}
+
+.statistics-chart .recharts-cartesian-axis-tick-value {
+  font-size: 11px;
+  fill: var(--jt-muted);
 }
 
 @media (max-width: 1023px) {
@@ -199,11 +136,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .placeholder-weekly .placeholder-shape {
+  .statistics-weekly .statistics-chart {
     min-height: 160px;
-  }
-
-  .placeholder-columns {
-    gap: 6px;
   }
 }
