@@ -1,3 +1,4 @@
+using JobTrail.Api.Contracts.Statistics;
 using JobTrail.Api.Data;
 using JobTrail.Api.Models;
 using JobTrail.Api.Services;
@@ -43,6 +44,10 @@ public class StatisticsServiceTests : IDisposable
         Assert.Null(statistics.ResponseRate.Percentage);
         Assert.Equal(Enum.GetValues<ApplicationStage>(), statistics.AverageDaysPerStage.Select(s => s.Stage));
         Assert.All(statistics.AverageDaysPerStage, s => Assert.Null(s.AverageDays));
+        Assert.Null(statistics.ResponseRate.AverageDaysToFirstResponse);
+        Assert.Equal(new StatisticsResponse.SummaryStats(0, 0, 0, 0, 0), statistics.Summary);
+        Assert.Equal(new StatisticsResponse.FunnelStats(0, 0, 0, 0), statistics.Funnel);
+        Assert.Empty(statistics.ResumeVersions);
     }
 
     [Fact]
@@ -105,6 +110,71 @@ public class StatisticsServiceTests : IDisposable
         Assert.Equal([2.0, 7.0, 6.0, null, null], statistics.AverageDaysPerStage.Select(s => s.AverageDays));
     }
 
+    [Fact]
+    public async Task Get_AverageDaysToFirstResponse_CountsFromAppliedToTheFirstAnswer()
+    {
+        // Days are counted back from now: applied 20 days ago, interview 14 days ago (6 days later), then an offer.
+        await AddApplicationAsync(Me, null, (ApplicationStage.Applied, -20), (ApplicationStage.Interview, -14), (ApplicationStage.Offer, -2));
+        await AddApplicationAsync(Me, null, (ApplicationStage.Saved, -30), (ApplicationStage.Applied, -25), (ApplicationStage.Rejected, -15));
+        await AddApplicationAsync(Me, null, (ApplicationStage.Applied, -5));
+
+        var statistics = await statisticsService.GetAsync(Me, CancellationToken.None);
+
+        Assert.Equal(8.0, statistics.ResponseRate.AverageDaysToFirstResponse);
+    }
+
+    [Fact]
+    public async Task Get_Summary_CountsCurrentStagesAndApplicationsAwaitingAnAnswer()
+    {
+        await AddApplicationAsync(Me, null, (ApplicationStage.Saved, -3));
+        await AddApplicationAsync(Me, null, (ApplicationStage.Applied, -StatisticsService.AwaitingAfterDays));
+        await AddApplicationAsync(Me, null, (ApplicationStage.Saved, -40), (ApplicationStage.Applied, -30));
+        await AddApplicationAsync(Me, null, (ApplicationStage.Applied, -StatisticsService.AwaitingAfterDays + 1));
+        await AddApplicationAsync(Me, null, (ApplicationStage.Applied, -30), (ApplicationStage.Interview, -20));
+        await AddApplicationAsync(Me, null, (ApplicationStage.Applied, -30), (ApplicationStage.Rejected, -20));
+        await AddApplicationAsync(SomeoneElse, null, (ApplicationStage.Applied, -30));
+
+        var statistics = await statisticsService.GetAsync(Me, CancellationToken.None);
+
+        // Active: the three in Applied and the one in Interview. Awaiting: the two in Applied for 14 days or more.
+        Assert.Equal(new StatisticsResponse.SummaryStats(6, 1, 4, 1, 2), statistics.Summary);
+    }
+
+    [Fact]
+    public async Task Get_Funnel_CountsOnlyStepsReachedAfterApplied()
+    {
+        await AddApplicationAsync(Me, null, (ApplicationStage.Applied, -30), (ApplicationStage.Interview, -20), (ApplicationStage.Offer, -10));
+        await AddApplicationAsync(Me, null, (ApplicationStage.Applied, -30), (ApplicationStage.Interview, -20), (ApplicationStage.Rejected, -10));
+        await AddApplicationAsync(Me, null, (ApplicationStage.Applied, -30), (ApplicationStage.Rejected, -25));
+        await AddApplicationAsync(Me, null, (ApplicationStage.Applied, -30));
+        await AddApplicationAsync(Me, null, (ApplicationStage.Interview, -30), (ApplicationStage.Offer, -10));
+
+        var statistics = await statisticsService.GetAsync(Me, CancellationToken.None);
+
+        Assert.Equal(new StatisticsResponse.FunnelStats(4, 3, 2, 1), statistics.Funnel);
+    }
+
+    [Fact]
+    public async Task Get_ResumeVersions_GroupsAppliedApplicationsByVersion_MostUsedFirst()
+    {
+        await AddApplicationWithResumeAsync(Me, null, "Backend v2", (ApplicationStage.Applied, -30), (ApplicationStage.Interview, -20));
+        await AddApplicationWithResumeAsync(Me, null, "Backend v2", (ApplicationStage.Applied, -30));
+        await AddApplicationWithResumeAsync(Me, null, " Backend v2 ", (ApplicationStage.Applied, -30), (ApplicationStage.Rejected, -25));
+        await AddApplicationWithResumeAsync(Me, null, "Frontend v1", (ApplicationStage.Applied, -30));
+        await AddApplicationWithResumeAsync(Me, null, "  ", (ApplicationStage.Applied, -30), (ApplicationStage.Rejected, -20));
+        await AddApplicationWithResumeAsync(Me, null, "Frontend v1", (ApplicationStage.Saved, -3));
+
+        var statistics = await statisticsService.GetAsync(Me, CancellationToken.None);
+
+        Assert.Equal(
+            [
+                new StatisticsResponse.ResumeVersionStats("Backend v2", 3, 2, 66.7),
+                new StatisticsResponse.ResumeVersionStats("Frontend v1", 1, 0, 0.0),
+                new StatisticsResponse.ResumeVersionStats(null, 1, 1, 100.0),
+            ],
+            statistics.ResumeVersions);
+    }
+
     // A service as it runs for one request, with the X-Time-Zone header the client sent (null = no header).
     private StatisticsService CreateService(string? timeZone)
     {
@@ -119,7 +189,12 @@ public class StatisticsServiceTests : IDisposable
     }
 
     // Each step is a stage and the day it was entered, counted from TestHelpers.Now. The last step is the current stage.
-    private async Task AddApplicationAsync(Guid userId, DateOnly? appliedOn, params (ApplicationStage Stage, int Day)[] steps)
+    private Task AddApplicationAsync(Guid userId, DateOnly? appliedOn, params (ApplicationStage Stage, int Day)[] steps)
+    {
+        return AddApplicationWithResumeAsync(userId, appliedOn, null, steps);
+    }
+
+    private async Task AddApplicationWithResumeAsync(Guid userId, DateOnly? appliedOn, string? resumeVersion, params (ApplicationStage Stage, int Day)[] steps)
     {
         var application = new Application
         {
@@ -127,6 +202,7 @@ public class StatisticsServiceTests : IDisposable
             UserId = userId,
             Title = "Software Engineer",
             Company = "Example Co",
+            ResumeVersion = resumeVersion,
             Stage = steps[^1].Stage,
             AppliedOn = appliedOn,
             CreatedAt = TestHelpers.Now,

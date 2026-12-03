@@ -6,8 +6,8 @@ import StatisticsCharts from '../components/dashboard/StatisticsCharts';
 import '../styles/Dashboard.css';
 
 // The overview of the job search: follow-ups to do (left, first on small screens) and the
-// statistics (right). The three statistics are placeholders until issue #40 replaces each one
-// with its chart; the layout around them stays.
+// statistics (right): a summary, applications per week, the response funnel, the response rate
+// per resume version and the days spent in each stage.
 export default function DashboardPage() {
   // How many follow-ups are due, reported by the follow-ups panel once it loads.
   const [dueCount, setDueCount] = useState(0);

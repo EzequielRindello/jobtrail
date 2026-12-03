@@ -61,7 +61,7 @@ public class DemoSeedServiceTests : IDisposable
         var demoUserId = await GetDemoUserIdAsync();
         var applications = await db.Applications.ToListAsync();
         Assert.Equal(DemoSeedData.Applications.Length, applications.Count);
-        Assert.InRange(applications.Count, 12, 15);
+        Assert.InRange(applications.Count, 40, 50);
         Assert.All(applications, a => Assert.Equal(demoUserId, a.UserId));
         Assert.Equal(Enum.GetValues<ApplicationStage>().Order(), applications.Select(a => a.Stage).Distinct().Order());
 
@@ -93,6 +93,33 @@ public class DemoSeedServiceTests : IDisposable
         var application = Assert.Single(await db.Applications.ToListAsync());
         Assert.Equal("My own application", application.Title);
         Assert.Empty(await db.UserSkills.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Seed_DemoUserFromTheOldSeed_IsReplacedOnceByTheCurrentSeed()
+    {
+        var oldDemoUser = AddUser(DemoSeedService.DemoEmail, DemoSeedService.OldSeedDisplayName);
+        AddApplication(oldDemoUser.Id, "Old demo application");
+        db.UserSkills.Add(new UserSkill { Id = Guid.NewGuid(), UserId = oldDemoUser.Id, Name = "Old skill" });
+        var otherUser = AddUser("someone@example.com");
+        AddApplication(otherUser.Id, "Not a demo application");
+        await db.SaveChangesAsync();
+
+        await seedService.SeedAsync(CancellationToken.None);
+
+        var demoUser = await db.Users.SingleAsync(u => u.Email == DemoSeedService.DemoEmail);
+        Assert.NotEqual(oldDemoUser.Id, demoUser.Id);
+        Assert.Equal(DemoSeedService.DemoDisplayName, demoUser.DisplayName);
+        Assert.Equal(DemoSeedData.Applications.Length, await db.Applications.CountAsync(a => a.UserId == demoUser.Id));
+        Assert.False(await db.Applications.AnyAsync(a => a.UserId == oldDemoUser.Id));
+        Assert.False(await db.UserSkills.AnyAsync(s => s.UserId == oldDemoUser.Id));
+        Assert.Single(await db.Applications.Where(a => a.UserId == otherUser.Id).ToListAsync());
+
+        // The next startup finds the current demo user and leaves it alone.
+        var before = await CountRowsAsync();
+        await seedService.SeedAsync(CancellationToken.None);
+        Assert.Equal(before, await CountRowsAsync());
+        Assert.Equal(demoUser.Id, (await db.Users.SingleAsync(u => u.Email == DemoSeedService.DemoEmail)).Id);
     }
 
     [Fact]
@@ -166,7 +193,8 @@ public class DemoSeedServiceTests : IDisposable
             .OrderBy(a => a.FollowUpOn)
             .Select(a => new { a.FollowUpOn, a.FollowUpDone })
             .ToListAsync();
-        Assert.Equal([today.AddDays(-1), today, today.AddDays(3), today.AddDays(6)], followUps.Select(f => f.FollowUpOn!.Value));
+        var expectedDays = new[] { -2, -1, 0, 1, 2, 3, 5, 6, 8 };
+        Assert.Equal(expectedDays.Select(today.AddDays), followUps.Select(f => f.FollowUpOn!.Value));
         Assert.All(followUps, f => Assert.False(f.FollowUpDone));
     }
 
@@ -244,9 +272,9 @@ public class DemoSeedServiceTests : IDisposable
         return (await db.Users.CountAsync(), await db.Applications.CountAsync(), await db.ApplicationStageChanges.CountAsync(), await db.UserSkills.CountAsync());
     }
 
-    private User AddUser(string email)
+    private User AddUser(string email, string displayName = "Someone")
     {
-        var user = new User { Id = Guid.NewGuid(), Email = email, DisplayName = "Someone", CreatedAt = TestHelpers.Now };
+        var user = new User { Id = Guid.NewGuid(), Email = email, DisplayName = displayName, CreatedAt = TestHelpers.Now };
         db.Users.Add(user);
         return user;
     }

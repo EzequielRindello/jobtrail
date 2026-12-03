@@ -18,7 +18,7 @@ Job application tracker: a browser extension that saves the job post you are loo
 
 - CSV export of all applications.
 - Follow-up reminders with an extension badge and browser notifications.
-- Statistics: applications per week, response rate and average time in each stage.
+- Statistics: a summary of the search, applications per week, the response funnel, the response rate per resume version and the average time in each stage.
 - Skills match: which of your skills a job post asks for, and which are missing.
 
 ## Tech stack
@@ -87,14 +87,14 @@ Tests: `dotnet test` from `api/` (they use an in-memory database, so PostgreSQL 
 
 Log in with `jobtrail@jobtrail.com` / `Password1!` (local Development only). The account belongs to a fictional junior full-stack developer who has been job hunting for about seven weeks, so every screen has something to show:
 
-- 15 applications in all five stages (3 Saved, 5 Applied, 3 Interview, 1 Offer, 3 Rejected), with their stage history, notes, salary ranges, contacts and resume versions.
-- Job descriptions with a strong, an average and a weak skills match, and 3 applications without a description to show the empty state.
-- 4 follow-up reminders: one overdue, one due today and two in the next week, so the Dashboard list, the extension badge and a notification all have something to show.
+- 45 applications in all five stages (5 Saved, 22 Applied, 4 Interview, 1 Offer, 13 Rejected), sent at a realistic pace of 4 to 7 a week: about half never get an answer, some get a quick rejection and a few reach an interview. They have their stage history, notes, salary ranges, contacts and three resume versions that get different response rates, so the Dashboard statistics tell a story.
+- 12 job descriptions with a strong, an average and a weak skills match. The other applications are shorter cards without one, which also shows the empty state.
+- 9 follow-up reminders: two overdue, one due today and six in the next 8 days, so the Dashboard list, the extension badge and a notification all have something to show.
 - 8 skills: C#, .NET, ASP.NET Core, React, TypeScript, JavaScript, SQL and Git.
 
 Every company, person, link (`example.com`, `example.org`, `example.net`) and email is made up. Dates are relative to the day the account is created, so the demo never looks old.
 
-The account is created once, the first time the API starts. After that the API never changes it, so what you add or move stays. To start over (or to get the demo data if your database already had the demo user), delete the user and start the API again; its applications, history and skills are deleted with it:
+The account is created once, the first time the API starts. After that the API never changes it, so what you add or move stays. The only exception is a demo account made by the first, smaller version of this data (15 applications): the API replaces it once, by itself, with the current one. To start over, delete the user and start the API again; its applications, history and skills are deleted with it:
 
 ```bash
 docker exec jobtrail-db psql -U jobtrail -d jobtrail -c "delete from users where email = 'jobtrail@jobtrail.com';"
@@ -177,20 +177,6 @@ The same checks CI runs on every pull request. ESLint and Prettier are installed
 
 The API tests use an in-memory database, and the web and extension tests replace the API, so none of them needs Docker or a running API.
 
-### Environment variables (deployment)
-
-Locally everything above is enough. On a server, set these instead of user-secrets:
-
-| Variable                     | Example                                                      |
-| ---------------------------- | ------------------------------------------------------------ |
-| `ConnectionStrings__Default` | `Host=...;Database=...;Username=...;Password=...`            |
-| `Jwt__Key`                   | random string, at least 32 characters                        |
-| `Cors__AllowedOrigins__0`    | URL of the deployed web app, e.g. `https://jobtrail.example` |
-
-The web app also needs `VITE_API_BASE_URL` (the URL of the deployed API) when it is built, because Vite writes it into the files at build time.
-
-Outside Development (`ASPNETCORE_ENVIRONMENT` is `Production` by default) the API does not apply migrations, create the demo account or serve Swagger. Apply the migrations to the server database yourself.
-
 ## API
 
 All endpoints are documented in Swagger (Development only).
@@ -235,13 +221,16 @@ A reminder is the `followUpOn` date of an application. `isDue` is `true` when th
 
 **Statistics** (needs the token; counts only the signed-in user's applications)
 
-| Endpoint              | Body | Result                                                                  |
-| --------------------- | ---- | ----------------------------------------------------------------------- |
-| `GET /api/statistics` |      | `200` with `{ applicationsPerWeek, responseRate, averageDaysPerStage }` |
+| Endpoint              | Body | Result                                                                                                   |
+| --------------------- | ---- | -------------------------------------------------------------------------------------------------------- |
+| `GET /api/statistics` |      | `200` with `{ applicationsPerWeek, responseRate, averageDaysPerStage, summary, funnel, resumeVersions }` |
 
 - **applicationsPerWeek:** the last 8 weeks, oldest first, as `{ weekStart, count }`. Weeks start on Monday, empty weeks have `count: 0`, and an application counts in the week of its `appliedOn`.
-- **responseRate:** `{ appliedCount, respondedCount, percentage }`. `appliedCount` is how many applications reached `applied`, `respondedCount` how many of those later moved to `interview`, `offer` or `rejected`. `percentage` has one decimal and is `null` when `appliedCount` is 0.
+- **responseRate:** `{ appliedCount, respondedCount, percentage, averageDaysToFirstResponse }`. `appliedCount` is how many applications reached `applied`, `respondedCount` how many of those later moved to `interview`, `offer` or `rejected`. `percentage` has one decimal and is `null` when `appliedCount` is 0. `averageDaysToFirstResponse` is the average time from `applied` to that first answer, `null` when there is none yet.
 - **averageDaysPerStage:** one `{ stage, averageDays }` per stage, in board order, from the stage history. The stage an application is in now is not counted because it has not ended. `averageDays` has one decimal and is `null` when no application has left that stage yet.
+- **summary:** `{ total, saved, active, rejected, awaitingResponse }`, by the stage each application is in now. `active` is `applied` plus `interview`; `awaitingResponse` counts the ones in `applied` for 14 days or more.
+- **funnel:** `{ applied, responded, interview, offer }`: of the applications that reached `applied`, how many got an answer, reached `interview` and reached `offer` afterwards.
+- **resumeVersions:** `{ version, applied, responded, percentage }` per resume version, for the applications that reached `applied`, most used first. `version` is `null` for applications without one.
 
 **Skills** (all need the token; each user only sees and changes their own, any other id gives `404`)
 

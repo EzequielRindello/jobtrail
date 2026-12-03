@@ -3,7 +3,7 @@ using JobTrail.Api.Models;
 namespace JobTrail.Api.Services;
 
 // Content of the demo account: a junior full-stack developer (C#/.NET and React/TypeScript) who has been
-// looking for a job for about seven weeks. Everything here is made up: companies, people, links (reserved
+// looking for a job for about seven weeks (45 applications: 5 saved, 40 applied). Everything here is made up: companies, people, links (reserved
 // example.com/.org/.net domains) and emails. DemoSeedService turns it into database rows.
 //
 // Dates are not fixed: each step says how many days ago it happened, so the demo never looks old.
@@ -522,6 +522,323 @@ public static class DemoSeedData
                 new(ApplicationStage.Applied, 40, 20, 50),
                 new(ApplicationStage.Rejected, 31, 14, 0),
             ],
+        },
+
+        // ---------- The rest of the search: shorter cards without a job description ----------
+        // A real junior search sends several applications a week: most never get an answer, some get a quick
+        // rejection and a few reach an interview. The pace grows from 4 to 7 a week and slows down in the last
+        // week. "Full stack v3" gets about twice the answers of "Backend focus v2" and "Frontend focus v1",
+        // so the Dashboard can show which resume works best.
+        new()
+        {
+            Title = "Junior .NET Developer",
+            Company = "Bluegill Payments",
+            Location = "Remote (US)",
+            Url = "https://careers.example.com/bluegill-payments/junior-dotnet-developer",
+            SalaryRange = "$70,000 - $80,000",
+            ResumeVersion = "Backend focus v2",
+            Notes = "Generic rejection email, no feedback.",
+            Steps = [new(ApplicationStage.Applied, 46, 15, 10), new(ApplicationStage.Rejected, 38, 18, 5)],
+        },
+        new()
+        {
+            Title = "Software Developer I",
+            Company = "Harrow Hill Bank",
+            Location = "Chicago, IL (Hybrid)",
+            Url = "https://careers.example.com/harrow-hill-bank/software-developer-i",
+            SalaryRange = "$78,000 - $88,000",
+            ResumeVersion = "Full stack v3",
+            Notes = "Two interview rounds. They chose an internal candidate.",
+            Steps =
+            [
+                new(ApplicationStage.Applied, 42, 14, 30),
+                new(ApplicationStage.Interview, 33, 17, 0),
+                new(ApplicationStage.Rejected, 24, 19, 40),
+            ],
+        },
+        new()
+        {
+            Title = "Junior Web Developer",
+            Company = "Mossgate Labs",
+            Location = "Remote (US)",
+            Url = "https://jobs.example.org/mossgate-labs/junior-web-developer",
+            ResumeVersion = "Frontend focus v1",
+            Steps = [new(ApplicationStage.Applied, 41, 20, 15)],
+        },
+        new()
+        {
+            Title = "Associate Software Engineer",
+            Company = "Redfern Logistics",
+            Location = "Memphis, TN (On-site)",
+            Url = "https://careers.example.com/redfern-logistics/associate-software-engineer",
+            SalaryRange = "$65,000 - $75,000",
+            ResumeVersion = "Backend focus v2",
+            Steps = [new(ApplicationStage.Applied, 39, 16, 45)],
+        },
+        new()
+        {
+            Title = "Junior Full Stack Developer",
+            Company = "Copperleaf Health",
+            Location = "Remote (US)",
+            Url = "https://careers.example.com/copperleaf-health/junior-full-stack-developer",
+            ResumeVersion = "Full stack v3",
+            Notes = "Rejected a week later: the position was filled.",
+            Steps = [new(ApplicationStage.Applied, 37, 13, 20), new(ApplicationStage.Rejected, 30, 15, 55)],
+        },
+        new()
+        {
+            Title = ".NET Developer (Entry Level)",
+            Company = "Willowmere Insurance",
+            Location = "Hartford, CT (Hybrid)",
+            Url = "https://careers.example.com/willowmere-insurance/dotnet-developer-entry-level",
+            SalaryRange = "$72,000 - $82,000",
+            ResumeVersion = "Backend focus v2",
+            Steps = [new(ApplicationStage.Applied, 35, 18, 0)],
+        },
+        new()
+        {
+            Title = "Junior Software Engineer",
+            Company = "Starling Data",
+            Location = "Remote (Americas)",
+            Url = "https://jobs.example.net/starling-data/junior-software-engineer",
+            SalaryRange = "$80,000 - $90,000",
+            ResumeVersion = "Full stack v3",
+            Notes = "Did not pass the timed algorithms test. Practice more coding problems with a timer.",
+            Steps =
+            [
+                new(ApplicationStage.Applied, 34, 15, 35),
+                new(ApplicationStage.Interview, 26, 18, 20),
+                new(ApplicationStage.Rejected, 17, 14, 10),
+            ],
+        },
+        new()
+        {
+            Title = "React Developer",
+            Company = "Thistle & Co",
+            Location = "Remote (US)",
+            Url = "https://careers.example.com/thistle-and-co/react-developer",
+            ResumeVersion = "Frontend focus v1",
+            Steps = [new(ApplicationStage.Applied, 33, 19, 25)],
+        },
+        new()
+        {
+            Title = "Software Engineer (New Grad)",
+            Company = "Granite Peak Software",
+            Location = "Salt Lake City, UT (Hybrid)",
+            Url = "https://careers.example.com/granite-peak-software/software-engineer-new-grad",
+            SalaryRange = "$85,000 - $95,000",
+            ResumeVersion = "Full stack v3",
+            Notes = "Final round with the CTO. Feedback: strong frontend, wants more experience writing tests.",
+            Steps =
+            [
+                new(ApplicationStage.Applied, 31, 14, 5),
+                new(ApplicationStage.Interview, 22, 16, 30),
+                new(ApplicationStage.Rejected, 13, 20, 0),
+            ],
+        },
+        new()
+        {
+            Title = "Junior Backend Developer",
+            Company = "Lanternfish Media",
+            Location = "Remote (US)",
+            Url = "https://jobs.example.org/lanternfish-media/junior-backend-developer",
+            ResumeVersion = "Backend focus v2",
+            Steps = [new(ApplicationStage.Applied, 30, 17, 50), new(ApplicationStage.Rejected, 22, 13, 30)],
+        },
+        new()
+        {
+            Title = "Full Stack Developer (Junior)",
+            Company = "Amberline Travel",
+            Location = "Orlando, FL (Hybrid)",
+            Url = "https://careers.example.com/amberline-travel/full-stack-developer-junior",
+            SalaryRange = "$68,000 - $78,000",
+            ResumeVersion = "Full stack v3",
+            Steps = [new(ApplicationStage.Applied, 28, 16, 0), new(ApplicationStage.Rejected, 21, 19, 15)],
+        },
+        new()
+        {
+            Title = "C# Developer",
+            Company = "Cedar Hollow Systems",
+            Location = "Raleigh, NC (On-site)",
+            Url = "https://careers.example.com/cedar-hollow-systems/csharp-developer",
+            ResumeVersion = "Backend focus v2",
+            Steps = [new(ApplicationStage.Applied, 27, 13, 40)],
+        },
+        new()
+        {
+            Title = "Frontend Developer",
+            Company = "Fjordline Shipping",
+            Location = "Remote (US)",
+            Url = "https://jobs.example.net/fjordline-shipping/frontend-developer",
+            ResumeVersion = "Frontend focus v1",
+            Notes = "Rejected: they need three years of Angular.",
+            Steps = [new(ApplicationStage.Applied, 26, 20, 30), new(ApplicationStage.Rejected, 16, 15, 0)],
+        },
+        new()
+        {
+            Title = "Junior Software Developer",
+            Company = "Wrenfield Education",
+            Location = "Remote (US)",
+            Url = "https://careers.example.com/wrenfield-education/junior-software-developer",
+            SalaryRange = "$65,000 - $72,000",
+            ResumeVersion = "Full stack v3",
+            Steps = [new(ApplicationStage.Applied, 24, 15, 15)],
+        },
+        new()
+        {
+            Title = "Associate Developer (.NET)",
+            Company = "Basalt Cloud",
+            Location = "Portland, OR (Hybrid)",
+            Url = "https://careers.example.com/basalt-cloud/associate-developer-dotnet",
+            ResumeVersion = "Backend focus v2",
+            Steps = [new(ApplicationStage.Applied, 23, 18, 45)],
+        },
+        new()
+        {
+            Title = "Junior Full Stack Engineer",
+            Company = "Hollowbrook Bank",
+            Location = "Remote (US)",
+            Url = "https://careers.example.com/hollowbrook-bank/junior-full-stack-engineer",
+            SalaryRange = "$82,000 - $92,000",
+            ResumeVersion = "Full stack v3",
+            Notes = "Phone screen done. Waiting for a date for the technical round.",
+            FollowUpInDays = 5,
+            Steps = [new(ApplicationStage.Applied, 21, 14, 20), new(ApplicationStage.Interview, 12, 17, 30)],
+        },
+        new()
+        {
+            Title = "Web Developer",
+            Company = "Pebblecreek Retail",
+            Location = "Remote (US)",
+            Url = "https://jobs.example.org/pebblecreek-retail/web-developer",
+            ResumeVersion = "Frontend focus v1",
+            Steps = [new(ApplicationStage.Applied, 20, 19, 0)],
+        },
+        new()
+        {
+            Title = "Software Engineer I",
+            Company = "Juniper Row Analytics",
+            Location = "Minneapolis, MN (Hybrid)",
+            Url = "https://careers.example.com/juniper-row-analytics/software-engineer-i",
+            SalaryRange = "$75,000 - $85,000",
+            ResumeVersion = "Backend focus v2",
+            Steps = [new(ApplicationStage.Applied, 19, 16, 25)],
+        },
+        new()
+        {
+            Title = "Junior Tools Developer (C#)",
+            Company = "Sparrowhawk Games",
+            Location = "Remote (Americas)",
+            Url = "https://jobs.example.net/sparrowhawk-games/junior-tools-developer",
+            ResumeVersion = "Backend focus v2",
+            Steps = [new(ApplicationStage.Applied, 18, 13, 55), new(ApplicationStage.Rejected, 10, 18, 40)],
+        },
+        new()
+        {
+            Title = "Full Stack Developer",
+            Company = "Clearwater Civic Tech",
+            Location = "Remote (US)",
+            Url = "https://careers.example.com/clearwater-civic-tech/full-stack-developer",
+            ResumeVersion = "Full stack v3",
+            FollowUpInDays = 2,
+            Steps = [new(ApplicationStage.Applied, 16, 20, 10)],
+        },
+        new()
+        {
+            Title = "Junior React Developer",
+            Company = "Opaline Studio",
+            Location = "Miami, FL (Hybrid)",
+            Url = "https://careers.example.com/opaline-studio/junior-react-developer",
+            ResumeVersion = "Frontend focus v1",
+            Steps = [new(ApplicationStage.Applied, 15, 15, 40)],
+        },
+        new()
+        {
+            Title = "Software Developer",
+            Company = "Tamarack Energy",
+            Location = "Houston, TX (On-site)",
+            Url = "https://careers.example.com/tamarack-energy/software-developer",
+            SalaryRange = "$76,000 - $86,000",
+            ResumeVersion = "Full stack v3",
+            FollowUpInDays = -2,
+            Steps = [new(ApplicationStage.Applied, 14, 17, 15)],
+        },
+        new()
+        {
+            Title = "Junior .NET Engineer",
+            Company = "Bramblewood Foods",
+            Location = "Remote (US)",
+            Url = "https://jobs.example.org/bramblewood-foods/junior-dotnet-engineer",
+            ResumeVersion = "Backend focus v2",
+            FollowUpInDays = 1,
+            Steps = [new(ApplicationStage.Applied, 12, 14, 0)],
+        },
+        new()
+        {
+            Title = "Junior Full Stack Developer",
+            Company = "Kiteline Mobility",
+            Location = "Remote (US)",
+            Url = "https://careers.example.com/kiteline-mobility/junior-full-stack-developer",
+            ResumeVersion = "Full stack v3",
+            Notes = "Quick rejection: they moved forward with candidates in their time zone.",
+            Steps = [new(ApplicationStage.Applied, 11, 19, 35), new(ApplicationStage.Rejected, 4, 16, 20)],
+        },
+        new()
+        {
+            Title = "Frontend Engineer (Junior)",
+            Company = "Lumen Grove",
+            Location = "Remote (Americas)",
+            Url = "https://jobs.example.net/lumen-grove/frontend-engineer-junior",
+            ResumeVersion = "Frontend focus v1",
+            FollowUpInDays = 8,
+            Steps = [new(ApplicationStage.Applied, 9, 13, 15)],
+        },
+        new()
+        {
+            Title = "Associate Software Engineer",
+            Company = "Seabright Telecom",
+            Location = "Atlanta, GA (Hybrid)",
+            Url = "https://careers.example.com/seabright-telecom/associate-software-engineer",
+            SalaryRange = "$74,000 - $84,000",
+            ResumeVersion = "Full stack v3",
+            Steps = [new(ApplicationStage.Applied, 6, 18, 50)],
+        },
+        new()
+        {
+            Title = "Backend Developer (Junior)",
+            Company = "Ashgrove Legal Tech",
+            Location = "Remote (US)",
+            Url = "https://careers.example.com/ashgrove-legal-tech/backend-developer-junior",
+            ResumeVersion = "Backend focus v2",
+            Steps = [new(ApplicationStage.Applied, 4, 15, 5)],
+        },
+        new()
+        {
+            Title = "Junior Developer (C# and React)",
+            Company = "Riverstone Payroll",
+            Location = "Remote (US)",
+            Url = "https://jobs.example.org/riverstone-payroll/junior-developer",
+            SalaryRange = "$70,000 - $80,000",
+            ResumeVersion = "Full stack v3",
+            Steps = [new(ApplicationStage.Applied, 2, 20, 0)],
+        },
+        new()
+        {
+            Title = "Junior Software Engineer",
+            Company = "Glasswing Health",
+            Location = "Boston, MA (Hybrid)",
+            Url = "https://careers.example.com/glasswing-health/junior-software-engineer",
+            Notes = "Referral possible through a classmate. Ask before applying.",
+            Steps = [new(ApplicationStage.Saved, 3, 17, 10)],
+        },
+        new()
+        {
+            Title = "Full Stack Developer",
+            Company = "Oakhaven Robotics",
+            Location = "Remote (US)",
+            Url = "https://careers.example.com/oakhaven-robotics/full-stack-developer",
+            SalaryRange = "$80,000 - $95,000",
+            Steps = [new(ApplicationStage.Saved, 1, 14, 45)],
         },
     ];
 

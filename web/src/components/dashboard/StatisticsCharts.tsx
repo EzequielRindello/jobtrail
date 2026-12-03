@@ -1,15 +1,28 @@
-import { useEffect, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { getStatistics } from '../../api/statisticsApi';
 import type { StatisticsResponse } from '../../api/statisticsTypes';
 import { getErrorMessage } from '../../utils/errorMessage';
-import { formatDay } from '../../utils/formatDay';
+import {
+  buildFunnelRows,
+  buildResumeRows,
+  buildStageRows,
+  formatDays,
+  summarizeWeeks,
+} from '../../utils/statistics';
 import EmptyState from '../states/EmptyState';
 import ErrorState from '../states/ErrorState';
 import LoadingState from '../states/LoadingState';
+import BarList from './BarList';
+import StatsSummary from './StatsSummary';
 
-// Displays all three dashboard statistics using data from a single API request.
+// The chart library (recharts) is large and only this chart uses it, so it is downloaded on its own
+// when the Dashboard opens instead of slowing down the first load of every page.
+const WeeklyChart = lazy(() => import('./WeeklyChart'));
+
+// The statistics side of the Dashboard. One API request feeds every panel: a summary of the search,
+// applications per week, the response funnel, the time spent in each stage and the response rate
+// per resume version.
 export default function StatisticsCharts() {
   const [statistics, setStatistics] = useState<StatisticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,197 +62,100 @@ export default function StatisticsCharts() {
     setReloads((value) => value + 1);
   }
 
-  // Display the number of applications submitted during each of the last eight weeks.
-  function renderWeeklyChart() {
-    if (loading) {
-      return <LoadingState message="Loading your statistics..." />;
-    }
-
-    if (error) {
-      return <ErrorState message={error} onRetry={handleRetry} />;
-    }
-
-    // Show an empty state if there were no applications during this period.
-    if (!statistics || statistics.applicationsPerWeek.every((week) => week.count === 0)) {
-      return <EmptyState title="Not enough data yet" />;
-    }
-
-    // Calculate five evenly spaced integer ticks based on the highest weekly count.
-    // Keep a minimum scale of 0 to 4 when the application count is low.
-    const maxCount = Math.max(4, ...statistics.applicationsPerWeek.map((week) => week.count));
-
-    const step = Math.ceil(maxCount / 4);
-    const ticks = Array.from({ length: 5 }, (_, index) => index * step);
-
+  // Loading, error and "no applications yet" replace the whole statistics area.
+  if (loading) {
     return (
-      <ResponsiveContainer width="100%" height="100%" minHeight={160}>
-        <BarChart
-          data={statistics.applicationsPerWeek}
-          barCategoryGap={6}
-          margin={{ top: 10, right: 8, bottom: 10, left: 15 }}
-        >
-          <CartesianGrid stroke="var(--jt-border)" vertical={false} />
-
-          <XAxis
-            dataKey="weekStart"
-            tickFormatter={(day: string) => formatDay(day).split(',')[0]}
-            tickLine={false}
-            axisLine={false}
-            height={50}
-            tickMargin={8}
-            label={{
-              value: 'Week starting',
-              position: 'insideBottom',
-              offset: 5,
-            }}
-          />
-
-          <YAxis
-            allowDecimals={false}
-            tickLine={false}
-            axisLine={false}
-            width={45}
-            tickMargin={8}
-            ticks={ticks}
-            domain={[0, step * 4]}
-            interval={0}
-            label={{
-              value: 'Applications',
-              angle: -90,
-              position: 'insideLeft',
-              offset: 5,
-              textAnchor: 'middle',
-            }}
-          />
-
-          <Tooltip
-            cursor={{ fill: 'var(--jt-surface)' }}
-            labelFormatter={(label) => (typeof label === 'string' ? formatDay(label) : label)}
-          />
-
-          <Bar dataKey="count" name="Applications" fill="var(--jt-primary)" radius={[4, 4, 0, 0]} />
-        </BarChart>
-      </ResponsiveContainer>
+      <section className="dashboard-panel statistics-status">
+        <LoadingState message="Loading your statistics..." />
+      </section>
     );
   }
 
-  // Display the percentage of applications that received a response.
-  function renderResponseRate() {
-    if (loading) {
-      return <LoadingState message="Loading your statistics..." />;
-    }
-
-    if (error) {
-      return <ErrorState message={error} onRetry={handleRetry} />;
-    }
-
-    // A null percentage means there is not enough data.
-    // A response rate of 0% is still a valid result.
-    if (!statistics || statistics.responseRate.percentage === null) {
-      return <EmptyState title="Not enough data yet" />;
-    }
-
-    return <p className="statistics-number">{statistics.responseRate.percentage}%</p>;
-  }
-
-  // Display the average time spent in each application stage.
-  function renderStagesChart() {
-    if (loading) {
-      return <LoadingState message="Loading your statistics..." />;
-    }
-
-    if (error) {
-      return <ErrorState message={error} onRetry={handleRetry} />;
-    }
-
-    // Null values represent stages without completed stage durations.
-    // Show an empty state only when no stage has enough data.
-    if (
-      !statistics ||
-      statistics.averageDaysPerStage.every((stage) => stage.averageDays === null)
-    ) {
-      return <EmptyState title="Not enough data yet" />;
-    }
-
+  if (error || !statistics) {
     return (
-      <ResponsiveContainer width="100%" height="100%" minHeight={160}>
-        <BarChart
-          data={statistics.averageDaysPerStage}
-          layout="vertical"
-          barCategoryGap={6}
-          margin={{ top: 10, right: 8, bottom: 10, left: 0 }}
-        >
-          <CartesianGrid stroke="var(--jt-border)" horizontal={false} />
-
-          <XAxis
-            type="number"
-            tickLine={false}
-            axisLine={false}
-            height={50}
-            tickMargin={8}
-            label={{
-              value: 'Average days',
-              position: 'insideBottom',
-              offset: 5,
-            }}
-          />
-
-          <YAxis
-            type="category"
-            dataKey="stage"
-            tickLine={false}
-            axisLine={false}
-            width={85}
-            tickMargin={8}
-            interval={0}
-            tickFormatter={(stage: string) => stage.charAt(0).toUpperCase() + stage.slice(1)}
-          />
-
-          <Tooltip
-            cursor={{ fill: 'var(--jt-surface)' }}
-            labelFormatter={(label) =>
-              typeof label === 'string' ? label.charAt(0).toUpperCase() + label.slice(1) : label
-            }
-          />
-
-          <Bar
-            dataKey="averageDays"
-            name="Average days"
-            fill="var(--jt-primary)"
-            radius={[0, 4, 4, 0]}
-          />
-        </BarChart>
-      </ResponsiveContainer>
+      <section className="dashboard-panel statistics-status">
+        <ErrorState message={error || 'Statistics are not available.'} onRetry={handleRetry} />
+      </section>
     );
   }
 
-  // Render the three dashboard statistics panels
+  if (statistics.summary.total === 0) {
+    return (
+      <section className="dashboard-panel statistics-status">
+        <EmptyState
+          title="No statistics yet"
+          message="Save or add applications on the board and your numbers will show up here."
+        />
+      </section>
+    );
+  }
+
+  const weeks = summarizeWeeks(statistics.applicationsPerWeek);
+  const funnelRows = buildFunnelRows(statistics.funnel);
+  const stageRows = buildStageRows(statistics.averageDaysPerStage);
+  const resumeRows = buildResumeRows(statistics.resumeVersions);
+  const firstAnswerDays = statistics.responseRate.averageDaysToFirstResponse;
+  const funnelDescription =
+    firstAnswerDays === null
+      ? 'How far your applications got.'
+      : `How far your applications got. The first answer takes ${formatDays(firstAnswerDays)} on average.`;
+
   return (
     <>
+      <StatsSummary statistics={statistics} />
+
       <section className="dashboard-panel statistics-panel statistics-weekly">
         <div className="dashboard-panel-header">
           <h2>Applications per week</h2>
+          <span className="statistics-meta">
+            {weeks.total} in 8 weeks, {weeks.average} a week on average
+          </span>
         </div>
-        <p className="statistics-description">
-          How many jobs you applied to in each of the last 8 weeks.
-        </p>
-        <div className="statistics-chart">{renderWeeklyChart()}</div>
-      </section>
-
-      <section className="dashboard-panel statistics-panel statistics-rate">
-        <div className="dashboard-panel-header">
-          <h2>Response rate</h2>
+        <div className="statistics-chart">
+          {weeks.total === 0 ? (
+            <EmptyState title="No applications sent in the last 8 weeks" />
+          ) : (
+            <Suspense fallback={<LoadingState message="Loading the chart..." />}>
+              <WeeklyChart weeks={statistics.applicationsPerWeek} average={weeks.average} />
+            </Suspense>
+          )}
         </div>
-        <p className="statistics-description">How many of your applications got an answer.</p>
-        <div className="statistics-chart">{renderResponseRate()}</div>
       </section>
 
       <section className="dashboard-panel statistics-panel">
         <div className="dashboard-panel-header">
-          <h2>Average days per stage</h2>
+          <h2>Response funnel</h2>
         </div>
-        <p className="statistics-description">How long applications stay in each stage.</p>
-        <div className="statistics-chart">{renderStagesChart()}</div>
+        <p className="statistics-description">{funnelDescription}</p>
+        {statistics.funnel.applied === 0 ? (
+          <EmptyState title="Nothing applied yet" />
+        ) : (
+          <BarList label="Response funnel" rows={funnelRows} />
+        )}
+      </section>
+
+      <section className="dashboard-panel statistics-panel">
+        <div className="dashboard-panel-header">
+          <h2>Response by resume</h2>
+        </div>
+        <p className="statistics-description">Which resume version gets more answers.</p>
+        {resumeRows.length === 0 ? (
+          <EmptyState title="Nothing applied yet" />
+        ) : (
+          <BarList label="Response rate by resume version" rows={resumeRows} />
+        )}
+      </section>
+
+      <section className="dashboard-panel statistics-panel">
+        <div className="dashboard-panel-header">
+          <h2>Days per stage</h2>
+        </div>
+        <p className="statistics-description">How long applications wait before they move on.</p>
+        {stageRows.length === 0 ? (
+          <EmptyState title="Not enough data yet" />
+        ) : (
+          <BarList label="Average days per stage" rows={stageRows} />
+        )}
       </section>
     </>
   );
