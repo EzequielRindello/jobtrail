@@ -1,0 +1,49 @@
+# Render Blueprint: the JobTrail API (Docker) and its PostgreSQL database, both on the free plan.
+# The web app is deployed on Vercel (web/vercel.json). Step by step guide: docs/deployment.md.
+# Secrets never live here: Render creates the database password and the JWT key itself.
+
+databases:
+  - name: jobtrail-db
+    databaseName: jobtrail
+    user: jobtrail
+    plan: free
+    # Same region as the API, so the API reaches it on Render's private network.
+    region: oregon
+    # Same major version as docker-compose.yml.
+    postgresMajorVersion: "17"
+
+services:
+  - type: web
+    name: jobtrail-api
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    # Only changes inside api/ deploy the API again; the Dockerfile and its build context live there.
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    # Deploys a commit on main only after its GitHub checks (the CI workflow) pass.
+    autoDeployTrigger: checksPass
+    envVars:
+      # The port the container listens on (ASPNETCORE_HTTP_PORTS in the .NET image).
+      - key: PORT
+        value: "8080"
+      # postgresql:// URL of the database; Program.cs converts it to an Npgsql connection string.
+      - key: ConnectionStrings__Default
+        fromDatabase:
+          name: jobtrail-db
+          property: connectionString
+      # Random 256-bit value, created once by Render.
+      - key: Jwt__Key
+        generateValue: true
+      # URL of the web app on Vercel, e.g. https://jobtrail.vercel.app (Render asks for it on the first sync).
+      - key: Cors__AllowedOrigins__0
+        sync: false
+      # Applies new EF Core migrations every time the API starts.
+      - key: Database__MigrateOnStartup
+        value: "true"
+      # Creates the demo account if it does not exist (see README > Demo account). Set to false to skip it.
+      - key: Database__SeedDemoData
+        value: "true"
