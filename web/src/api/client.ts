@@ -28,6 +28,12 @@ async function send(endpoint: string, init: RequestInit): Promise<Response> {
   }
 }
 
+// Starts the API if it is asleep (the deploy's free plan stops it after 15 minutes without requests), so
+// it is awake by the time the user sends the login or sign-up form. The answer does not matter.
+export function wakeServer() {
+  fetch(API_URL + API_ENDPOINTS.HEALTH).catch(() => {});
+}
+
 function isJson(response: Response): boolean {
   return (response.headers.get('content-type') ?? '').includes('json');
 }

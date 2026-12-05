@@ -38,11 +38,13 @@ Job application tracker: a browser extension that saves the job post you are loo
 jobtrail/
 ├── api/                   ASP.NET Core Web API
 │   ├── JobTrail.Api/        controllers, services, EF Core models and migrations
-│   └── JobTrail.Api.Tests/  xUnit tests
+│   ├── JobTrail.Api.Tests/  xUnit tests
+│   └── Dockerfile           API image for the deploy
 ├── web/                   React web app
 ├── extension/             Browser extension (Chrome and Edge)
-├── docs/                  Database design
-└── docker-compose.yml     Local PostgreSQL
+├── docs/                  Database design and deployment guide
+├── docker-compose.yml     Local PostgreSQL
+└── render.yaml            Render Blueprint (API and database deploy)
 ```
 
 ## Getting started
@@ -85,7 +87,7 @@ Tests: `dotnet test` from `api/` (they use an in-memory database, so PostgreSQL 
 
 #### Demo account
 
-Log in with `jobtrail@jobtrail.com` / `Password1!` (local Development only). The account belongs to a fictional junior full-stack developer who has been job hunting for about seven weeks, so every screen has something to show:
+Log in with `jobtrail@jobtrail.com` / `Password1!` (local Development, and the deployed demo). The account belongs to a fictional junior full-stack developer who has been job hunting for about seven weeks, so every screen has something to show:
 
 - 45 applications in all five stages (5 Saved, 22 Applied, 4 Interview, 1 Offer, 13 Rejected), sent at a realistic pace of 4 to 7 a week: about half never get an answer, some get a quick rejection and a few reach an interview. They have their stage history, notes, salary ranges, contacts and three resume versions that get different response rates, so the Dashboard statistics tell a story.
 - 12 job descriptions with a strong, an average and a weak skills match. The other applications are shorter cards without one, which also shows the empty state.
@@ -136,7 +138,7 @@ Then load it in the browser:
 
 After changing the code, run `npm run build` again and click the reload button of JobTrail in `chrome://extensions` (or `edge://extensions`). `npm run watch` rebuilds on every save, without the type check of `npm run build`. Tests: `npm test`.
 
-The extension reads the job from the [schema.org JobPosting](https://schema.org/JobPosting) data that many job sites publish for search engines. The popup shows what it found in a form, so you can fix any field before saving. On pages without it, the popup says so and offers **Enter it manually**. It talks to the API at `http://localhost:5080` and links to the web app at `http://localhost:5173`. To point it somewhere else, create `extension/.env.local` with `VITE_API_URL=...` (and `VITE_WEB_URL=...`), add the API URL to `host_permissions` in `extension/public/manifest.json`, and build again.
+The extension reads the job from the [schema.org JobPosting](https://schema.org/JobPosting) data that many job sites publish for search engines. The popup shows what it found in a form, so you can fix any field before saving. On pages without it, the popup says so and offers **Enter it manually**. It talks to the API at `http://localhost:5080` and links to the web app at `http://localhost:5173`. To point it somewhere else, create `extension/.env.local` with `VITE_API_URL=...` (and `VITE_WEB_URL=...`) and build again. The manifest allows `localhost:5080` and Render addresses (`*.onrender.com`); any other API address must be added to `host_permissions` in `extension/public/manifest.json` (see [Deployment](#deployment)).
 
 The popup checks your board before saving. If the link is already saved, or another job has the same title and company, it shows only a warning with the stage of the saved one and a **Save anyway** button that opens the form, in case it is a different job.
 
@@ -176,6 +178,10 @@ The same checks CI runs on every pull request. ESLint and Prettier are installed
 | `extension/` | `npm test`, `npm run build`                                        | Vitest tests, type check and the build       |
 
 The API tests use an in-memory database, and the web and extension tests replace the API, so none of them needs Docker or a running API.
+
+## Deployment
+
+The `main` branch is deployed on free plans: the API and PostgreSQL on [Render](https://render.com) (`render.yaml`, `api/Dockerfile`) and the web app on [Vercel](https://vercel.com) (`web/vercel.json`). Merging into `main` deploys both. The first setup, the environment variables, the free plan limits and troubleshooting are in **[docs/deployment.md](docs/deployment.md)**.
 
 ## API
 

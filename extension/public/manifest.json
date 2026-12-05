@@ -17,5 +17,5 @@
     "type": "module"
   },
   "permissions": ["activeTab", "scripting", "storage", "alarms", "notifications"],
-  "host_permissions": ["http://localhost:5080/*"]
+  "host_permissions": ["http://localhost:5080/*", "https://*.onrender.com/*"]
 }

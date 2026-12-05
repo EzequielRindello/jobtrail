@@ -5,7 +5,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace JobTrail.Api.Services;
 
-// Demo account to make the app easy to try and to record the demo. Runs on every startup in Development only.
+// Demo account to make the app easy to try and to record the demo. Runs on every startup in Development, and on the deploy
+// when Database__SeedDemoData is true (see Program.cs).
 // It is created once, together with its applications, stage history and skills (the content is in
 // DemoSeedData). If the demo user already exists nothing is touched, so the data people add or change stays.
 // To start over, delete the demo user (its data goes with it) and restart the API (see README).
