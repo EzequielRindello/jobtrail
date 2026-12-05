@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
-// The extension is a static popup: Vite bundles popup.html and its script into dist/,
-// and copies public/ (manifest.json) as is. Load dist/ as an unpacked extension.
+// Vite bundles the popup (popup.html and its script) and the service worker (src/background.ts)
+// into dist/, and copies public/ (manifest.json, icons) as is. Load dist/ as an unpacked extension.
 export default defineConfig({
   // Relative paths, because the extension is served from chrome-extension://<id>/.
   base: './',
@@ -9,7 +9,15 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     rollupOptions: {
-      input: 'popup.html',
+      input: {
+        popup: 'popup.html',
+        background: 'src/background.ts',
+      },
+      output: {
+        // The manifest names the service worker file, so it keeps a fixed name at the root.
+        entryFileNames: (chunk) =>
+          chunk.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js',
+      },
     },
   },
 });

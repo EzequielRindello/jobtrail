@@ -1,60 +1,153 @@
-/* Full width like the board: header (PageHeader) on top, filters on the right, then the list. */
-.skills-muted {
-  margin: 0 0 16px;
+/* The skills page: a centered container (like Bootstrap's .container) with one panel. The add
+   field on top, then the search, the sort and the skills as chips. Loading, empty and error use
+   the shared states (States.css); the form field and buttons come from Applications.css. */
+
+.skills-page {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.skills-page .page-header {
+  margin-bottom: 24px;
+}
+
+.skills-panel {
+  border: 1px solid var(--jt-border);
+  border-radius: 12px;
+  background: var(--jt-surface);
+}
+
+.skills-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  border-bottom: 1px solid var(--jt-border);
+}
+
+.skills-add-row {
+  display: flex;
+  gap: 8px;
+}
+
+.skills-add-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.skills-add-row input:focus {
+  outline: none;
+  border-color: var(--jt-primary);
+  box-shadow: 0 0 0 3px var(--jt-focus-glow);
+}
+
+.skills-add-row button {
+  flex-shrink: 0;
+}
+
+.skills-hint {
+  margin: 0;
   color: var(--jt-muted);
-  font-size: 14px;
+  font-size: 13px;
 }
 
-.skills-error {
-  margin: 0 0 16px;
-  color: var(--jt-error);
-  font-size: 14px;
-  font-weight: 500;
+.skills-add .applications-error {
+  margin: 0;
 }
 
-/* Search and Sort for the list (the shared FilterBar, styles in Filters.css). */
-.skills-filters {
+.skills-list {
+  padding: 24px;
+}
+
+/* Search and Sort (the shared FilterBar, styles in Filters.css), on the left above the chips. */
+.skills-toolbar {
   margin-bottom: 16px;
 }
 
-/* Cards in a grid that fills the width (as many columns as fit), like the board's cards. */
-.skills-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
+.skills-toolbar .filter-bar {
+  justify-content: flex-start;
+}
+
+.skills-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.skills-list li {
-  display: flex;
+.skills-chips li {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 4px 4px 12px;
   border: 1px solid var(--jt-border);
-  border-radius: 10px;
-  background: white;
-  box-shadow: 0 3px 12px rgba(27, 21, 50, 0.05);
+  border-radius: 999px;
+  background: var(--bg);
   color: var(--jt-text);
   font-size: 14px;
   font-weight: 500;
+}
+
+.skills-chips li span {
   overflow-wrap: anywhere;
 }
 
-.skills-list button {
+.skills-chips button {
+  display: inline-flex;
   flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: none;
+  border-radius: 50%;
   background: none;
-  color: var(--jt-error);
-  font-size: 14px;
-  font-weight: 600;
-  font-family: inherit;
+  color: var(--jt-muted);
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
-.skills-list button:hover {
-  text-decoration: underline;
+.skills-chips button:hover {
+  background: var(--jt-error);
+  color: var(--jt-on-error);
+}
+
+.skills-chips button:focus-visible {
+  outline: 3px solid var(--jt-focus);
+  outline-offset: 1px;
+}
+
+/* Inside the panel the shared states drop their own frame. */
+.skills-list .state {
+  padding: 24px 8px;
+  border: none;
+}
+
+@media (max-width: 600px) {
+  .skills-add,
+  .skills-list {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .skills-add-row {
+    flex-direction: column;
+  }
+
+  /* Stacked, the field keeps its own height instead of sharing the row. */
+  .skills-add-row input {
+    flex: none;
+  }
+
+  .skills-chips button {
+    width: 32px;
+    height: 32px;
+  }
 }

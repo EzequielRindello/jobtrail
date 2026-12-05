@@ -10,8 +10,9 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Default")
-    ?? throw new InvalidOperationException("ConnectionStrings:Default is missing. Set it with dotnet user-secrets.");
+// Locally from user-secrets; on Render from the ConnectionStrings__Default env var, as a postgresql:// URL.
+var connectionString = PostgresConnectionString.Normalize(builder.Configuration.GetConnectionString("Default")
+    ?? throw new InvalidOperationException("ConnectionStrings:Default is missing. Set it with dotnet user-secrets."));
 
 builder.Services.AddDbContext<AppDbContext>(options => options
     .UseNpgsql(connectionString)
@@ -24,6 +25,8 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddScoped<SkillService>();
+builder.Services.AddScoped<ReminderService>();
+builder.Services.AddScoped<StatisticsService>();
 builder.Services.AddScoped<DemoSeedService>();
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
@@ -40,6 +43,7 @@ builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializ
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddSwaggerDocs();
+builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
@@ -49,16 +53,35 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+}
 
-    // A fresh clone only needs "dotnet run"
+// A fresh clone only needs "dotnet run": Development always migrates and seeds. The deploy turns each step on
+// with Database__MigrateOnStartup and Database__SeedDemoData (see render.yaml), because Render's free plan
+// has no separate step to run migrations before the new version starts.
+var migrateOnStartup = app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:MigrateOnStartup");
+var seedDemoData = app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:SeedDemoData");
+
+if (migrateOnStartup || seedDemoData)
+{
     using var scope = app.Services.CreateScope();
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
-    await scope.ServiceProvider.GetRequiredService<DemoSeedService>().SeedAsync(CancellationToken.None);
+
+    if (migrateOnStartup)
+    {
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    }
+
+    if (seedDemoData)
+    {
+        await scope.ServiceProvider.GetRequiredService<DemoSeedService>().SeedAsync(CancellationToken.None);
+    }
 }
 
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+// Render calls this to know the new version started before it sends traffic to it.
+app.MapHealthChecks("/health");
 
 app.Run();

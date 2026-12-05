@@ -1,7 +1,14 @@
+import { useEffect } from 'react';
+
 import PageHeader from '../components/PageHeader';
 import '../styles/PolicyPage.css';
 
 export default function PolicyPage() {
+  // Opened from the footer, the page would keep the scroll of the page before: start at the top.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   return (
     <div className="policy-page">
       <PageHeader title="Terms and Conditions" />

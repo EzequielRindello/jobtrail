@@ -28,16 +28,32 @@ async function send(endpoint: string, init: RequestInit): Promise<Response> {
   }
 }
 
+// Starts the API if it is asleep (the deploy's free plan stops it after 15 minutes without requests), so
+// it is awake by the time the user sends the login or sign-up form. The answer does not matter.
+export function wakeServer() {
+  fetch(API_URL + API_ENDPOINTS.HEALTH).catch(() => {});
+}
+
 function isJson(response: Response): boolean {
   return (response.headers.get('content-type') ?? '').includes('json');
 }
 
 // Turns a failed answer into a message a user can read: the API's own message when it sent
 // one (validation errors first), otherwise a plain sentence instead of a parser error.
+// A 401 on login is a wrong password, and on logout the session is ending anyway (logout()
+// clears the token itself), so neither one is an expired session. A 401 that arrives after the
+// token was already removed (a request still running while the user logs out) is not either.
 async function toError(response: Response, endpoint: string): Promise<Error> {
-  if (response.status === HTTP_STATUS.UNAUTHORIZED && endpoint !== API_ENDPOINTS.LOGIN) {
+  if (
+    response.status === HTTP_STATUS.UNAUTHORIZED &&
+    endpoint !== API_ENDPOINTS.LOGIN &&
+    endpoint !== API_ENDPOINTS.LOGOUT
+  ) {
+    const hadSession = getToken() !== null;
     clearToken();
-    onSessionExpired?.();
+    if (hadSession) {
+      onSessionExpired?.();
+    }
     return new Error(SESSION_EXPIRED);
   }
 

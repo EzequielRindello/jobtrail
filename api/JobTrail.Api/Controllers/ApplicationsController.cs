@@ -1,4 +1,5 @@
 using JobTrail.Api.Contracts.Applications;
+using JobTrail.Api.Contracts.Skills;
 using JobTrail.Api.Extensions;
 using JobTrail.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +11,7 @@ namespace JobTrail.Api.Controllers;
 [Authorize]
 [Route("api/applications")]
 [Produces("application/json")]
-public class ApplicationsController(ApplicationService applicationService) : ControllerBase
+public class ApplicationsController(ApplicationService applicationService, SkillService skillService) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<List<ApplicationSummaryResponse>>> Search([FromQuery] SearchApplicationsRequest rq, CancellationToken cancellationToken)
@@ -60,5 +61,11 @@ public class ApplicationsController(ApplicationService applicationService) : Con
     public async Task<ActionResult<ApplicationResponse>> ChangeStage(Guid id, ChangeStageRequest rq, CancellationToken cancellationToken)
     {
         return Ok(await applicationService.ChangeStageAsync(User.GetUserId(), id, rq, cancellationToken));
+    }
+
+    [HttpGet("{id:guid}/skills-match")]
+    public async Task<ActionResult<SkillMatchResponse>> SkillsMatch(Guid id, CancellationToken cancellationToken)
+    {
+        return Ok(await skillService.MatchAsync(User.GetUserId(), id, cancellationToken));
     }
 }

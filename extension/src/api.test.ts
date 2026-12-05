@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, createApplication, findDuplicates, login, logout } from './api';
+import {
+  ApiError,
+  createApplication,
+  findDuplicates,
+  getReminders,
+  login,
+  logout,
+  markReminderDone,
+} from './api';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
@@ -114,5 +122,29 @@ describe('createApplication', () => {
 
     expect(error.status).toBe(400);
     expect(error.fieldErrors).toEqual({ url: ['Bad link.'] });
+  });
+});
+
+describe('reminders', () => {
+  it('reads the reminders with the token', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, []));
+
+    await getReminders('my-token');
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toMatch(/\/api\/reminders$/);
+    expect(init.method).toBe('GET');
+    expect(init.headers.Authorization).toBe('Bearer my-token');
+  });
+
+  it('marks one reminder as done with a PUT that has no body', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(204));
+
+    await markReminderDone('app-1', 'my-token');
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toMatch(/\/api\/reminders\/app-1\/done$/);
+    expect(init.method).toBe('PUT');
+    expect(init.body).toBeUndefined();
   });
 });

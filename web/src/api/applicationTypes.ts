@@ -45,6 +45,9 @@ export interface ApplicationDetails extends ApplicationSummary {
   contactEmail: string | null;
   resumeVersion: string | null;
   notes: string | null;
+  // Follow-up reminder (yyyy-mm-dd) and whether the user already marked it as done.
+  followUpOn: string | null;
+  followUpDone: boolean;
   // Oldest first.
   history: StageChange[];
 }
@@ -63,6 +66,8 @@ export interface SaveApplicationRequest {
   resumeVersion: string | null;
   notes: string | null;
   appliedOn: string | null;
+  // A new date reopens a reminder that was marked as done.
+  followUpOn: string | null;
 }
 
 // Only title and company are required; the other fields are left out when empty.
@@ -74,4 +79,24 @@ export interface CreateApplicationRequest {
   salaryRange?: string;
   notes?: string;
   stage?: ApplicationStage;
+  followUpOn?: string;
+}
+
+// A pending follow-up (GET /api/reminders). isDue: the date is today or already passed.
+export interface Reminder {
+  applicationId: string;
+  title: string;
+  company: string;
+  stage: ApplicationStage;
+  followUpOn: string;
+  isDue: boolean;
+}
+
+// Skills match result (GET /api/applications/{id}/skills-match)
+export interface SkillMatchResponse {
+  matched: string[];
+  missing: string[];
+  score: number;
+  hasDescription: boolean;
+  hasSkills: boolean;
 }

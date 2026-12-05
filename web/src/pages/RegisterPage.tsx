@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { register } from '../api/authApi';
+import { wakeServer } from '../api/client';
+import ServerWakeNotice from '../components/ServerWakeNotice';
 import { useToast } from '../hooks/useToast';
 import '../styles/AuthPages.css';
 import { setToken } from '../utils/authSession';
@@ -10,7 +12,14 @@ import { getErrorMessage } from '../utils/errorMessage';
 export default function RegisterPage() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  // True while the request runs, so the form cannot be sent twice.
+  const [submitting, setSubmitting] = useState(false);
   const { showToast } = useToast();
+
+  // Wakes the API while the user types, so the request below rarely has to wait for it.
+  useEffect(() => {
+    wakeServer();
+  }, []);
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,6 +46,7 @@ export default function RegisterPage() {
       return;
     }
 
+    setSubmitting(true);
     try {
       const result = await register({ displayName, email, password });
       setToken(result.token, result.expiresAt);
@@ -44,6 +54,8 @@ export default function RegisterPage() {
       navigate('/dashboard', { replace: true });
     } catch (error) {
       setError(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -102,7 +114,12 @@ export default function RegisterPage() {
               </p>
             )}
 
-            <button type="submit">Create Account</button>
+            <button type="submit" disabled={submitting}>
+              {submitting && <span className="auth-button-spinner" aria-hidden="true" />}
+              {submitting ? 'Creating account...' : 'Create Account'}
+            </button>
+
+            {submitting && <ServerWakeNotice />}
 
             <p className="auth-switch">
               Already have an account? <Link to="/login">Log in</Link>

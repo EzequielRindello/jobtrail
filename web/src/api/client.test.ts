@@ -82,6 +82,26 @@ describe('API client', () => {
     expect(onExpired).not.toHaveBeenCalled();
   });
 
+  it('does not report an expired session when logging out with an old token', async () => {
+    const onExpired = vi.fn();
+    setSessionExpiredHandler(onExpired);
+    fetchMock.mockResolvedValue(jsonResponse({ title: 'Unauthorized' }, 401));
+
+    await expect(apiRequest('/api/auth/logout')).rejects.toThrow('Unauthorized');
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
+  it('does not report an expired session for a request that ends after logging out', async () => {
+    const onExpired = vi.fn();
+    setSessionExpiredHandler(onExpired);
+    fetchMock.mockResolvedValue(jsonResponse({ title: 'Unauthorized' }, 401));
+
+    await expect(apiRequest('/api/applications', undefined, 'GET')).rejects.toThrow(
+      SESSION_EXPIRED,
+    );
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
   it('shows the first validation error before the general title', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(

@@ -18,6 +18,9 @@ export default function KanbanColumn({ stage, title, applications, onMove }: Kan
         {title}: <span className="kanban-count">{applications.length}</span>
       </h2>
 
+      {/* The column stays a drop target; the text only says why it is blank. */}
+      {applications.length === 0 && <p className="kanban-column-empty">No applications</p>}
+
       {applications.map((app) => (
         <JobCard
           key={app.id}

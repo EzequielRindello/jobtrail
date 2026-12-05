@@ -1,0 +1,109 @@
+/* Loading, empty and error states (components/states). One look for every page. */
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 32px 24px;
+  border: 1px dashed var(--jt-border);
+  border-radius: 12px;
+  color: var(--jt-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.state p {
+  margin: 0;
+}
+
+.state-title {
+  color: var(--jt-heading);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.state-loading {
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  border-style: solid;
+  border-color: transparent;
+}
+
+.state-error {
+  border-style: solid;
+  border-color: var(--jt-error);
+}
+
+.state-error .state-title {
+  color: var(--jt-error);
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.state-spinner {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--jt-border);
+  border-top-color: var(--jt-primary);
+  border-radius: 50%;
+  animation: state-spin 0.8s linear infinite;
+}
+
+/* The buttons of a state: the next step (primary) and "Try again" or "Clear filters" (secondary). */
+.state-primary,
+.state-secondary {
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--jt-primary);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.state-primary {
+  background: var(--jt-primary);
+  color: var(--bg);
+}
+
+.state-primary:hover {
+  background: var(--jt-primary-hover);
+}
+
+.state-secondary {
+  background: var(--bg);
+  color: var(--jt-primary);
+}
+
+.state-secondary:hover {
+  background: var(--jt-surface);
+}
+
+.state-primary:focus-visible,
+.state-secondary:focus-visible {
+  outline: 3px solid var(--jt-focus);
+  outline-offset: 3px;
+}
+
+@keyframes state-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The text already says it is loading, so the spinner can stand still. */
+@media (prefers-reduced-motion: reduce) {
+  .state-spinner {
+    animation: none;
+  }
+}

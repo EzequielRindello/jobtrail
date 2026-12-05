@@ -7,4 +7,6 @@ export const API_ENDPOINTS = {
   LOGIN: '/api/auth/login',
   REGISTER: '/api/auth/register',
   LOGOUT: '/api/auth/logout',
+  STATISTICS: '/api/statistics',
+  HEALTH: '/health',
 } as const;

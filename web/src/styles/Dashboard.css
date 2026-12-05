@@ -1,0 +1,260 @@
+/* Dashboard: the follow-ups on the left (what to do today), the statistics on the right
+   (how the search is going). One column on smaller screens, follow-ups first. */
+
+/* Chart colors, all from the brand purple: full for data, lighter for a week that is not over,
+   a pale tint for empty tracks and the hover band. */
+.dashboard {
+  --stats-bar: var(--jt-primary);
+  --stats-bar-partial: color-mix(in srgb, var(--jt-primary) 40%, var(--bg));
+  --stats-track: color-mix(in srgb, var(--jt-primary) 10%, var(--bg));
+  --stats-cursor: color-mix(in srgb, var(--jt-primary) 6%, transparent);
+}
+
+/* Full width like the board: the follow-ups keep a reading width, the statistics take the rest. */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+/* The small panels share a row (three when there is room, then two, then one); the summary and
+   the weekly chart always take a whole row. */
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 1399px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Two per row: the third small panel takes the whole row instead of leaving a hole. */
+  .dashboard-stats > .statistics-panel:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.dashboard-stats > .stats-summary,
+.dashboard-stats > .statistics-weekly,
+.dashboard-stats > .statistics-status {
+  grid-column: 1 / -1;
+}
+
+.dashboard-panel {
+  padding: 16px;
+  border: 1px solid var(--jt-border);
+  border-radius: 12px;
+  background: var(--jt-surface);
+}
+
+.dashboard-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 16px;
+}
+
+.dashboard-panel-header h2 {
+  margin: 0;
+  color: var(--jt-heading);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.dashboard-panel-link {
+  color: var(--jt-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dashboard-panel-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dashboard-panel-link:focus-visible {
+  outline: 3px solid var(--jt-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ---------- Statistics (#40) ---------- */
+
+/* Summary: four numbers in one row, split by thin dividers. */
+.stats-summary dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+.stats-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 16px;
+}
+
+.stats-summary-item + .stats-summary-item {
+  border-left: 1px solid var(--jt-border);
+}
+
+.stats-summary-item:first-child {
+  padding-left: 4px;
+}
+
+.stats-summary dt {
+  color: var(--jt-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stats-summary dd {
+  margin: 0;
+}
+
+.stats-summary-value {
+  color: var(--jt-heading);
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.stats-summary-detail {
+  color: var(--jt-muted);
+  font-size: 13px;
+}
+
+.statistics-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.statistics-description {
+  margin: -8px 0 16px;
+  color: var(--jt-muted);
+  font-size: 13px;
+}
+
+.statistics-meta {
+  color: var(--jt-muted);
+  font-size: 13px;
+}
+
+.statistics-chart {
+  display: flex;
+  min-height: 220px;
+}
+
+/* Shared states inside a statistics panel: no second border inside the panel's border. */
+.statistics-chart > .state,
+.statistics-panel > .state {
+  flex: 1;
+  justify-content: center;
+  border: none;
+  padding: 12px;
+}
+
+.statistics-chart .recharts-cartesian-axis-tick-value {
+  font-size: 12px;
+  fill: var(--jt-muted);
+}
+
+.statistics-chart .stats-avg-label {
+  font-size: 12px;
+  fill: var(--jt-muted);
+}
+
+/* ---------- Horizontal bar lists (funnel, resume versions, days per stage) ---------- */
+.bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bar-list-text {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.bar-list-label {
+  min-width: 0;
+  color: var(--jt-text);
+  overflow-wrap: anywhere;
+}
+
+.bar-list-value {
+  flex-shrink: 0;
+  color: var(--jt-heading);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-list-detail {
+  margin-left: 8px;
+  color: var(--jt-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.bar-list-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--stats-track);
+}
+
+.bar-list-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--stats-bar);
+}
+
+@media (max-width: 1023px) {
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .dashboard-grid,
+  .dashboard-stats {
+    gap: 16px;
+  }
+
+  .dashboard-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Two by two on phones, so the numbers stay big enough to read. */
+  .stats-summary dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 16px;
+  }
+
+  .stats-summary-item {
+    padding: 4px 12px;
+  }
+
+  .stats-summary-item:nth-child(odd) {
+    padding-left: 4px;
+    border-left: none;
+  }
+
+  .statistics-chart {
+    min-height: 180px;
+  }
+}
