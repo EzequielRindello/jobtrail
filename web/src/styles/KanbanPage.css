@@ -345,7 +345,7 @@
 
   .job-card-stage-options {
     position: absolute;
-    right: 0;
+    left: 0;
     top: 100%;
     z-index: 10;
     min-width: 150px;
